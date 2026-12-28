@@ -4,7 +4,7 @@ import { colors } from '../theme'
 export function ShelfScreen() {
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>My Shelf</Text>
+      <Text style={styles.content}>No books found</Text>
     </View>
   )
 }
@@ -16,5 +16,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.background,
   },
-  title: { color: colors.accent, fontSize: 20, fontWeight: 'bold' },
+  content: { color: colors.accent, fontSize: 16, fontWeight: 'bold' },
 })

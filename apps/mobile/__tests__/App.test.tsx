@@ -27,7 +27,7 @@ test('opens on the Shelf tab', async () => {
     jest.runOnlyPendingTimers()
   })
 
-  expect(app.root.findByProps({ children: 'My Shelf' })).toBeTruthy()
+  expect(app.root.findByProps({ children: 'No books found' })).toBeTruthy()
 
   await ReactTestRenderer.act(async () => {
     app.unmount()

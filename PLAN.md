@@ -676,7 +676,7 @@ An Android app in `apps/mobile` that mirrors the web app and uses the same API. 
 
 The mobile version of M1.
 
-- [ ] Bottom tabs: **My shelf** and a placeholder **Search**, with typed route params.
+- [x] Bottom tabs: **My shelf** and a placeholder **Search**, with typed route params.
 - [x] Base styling that loosely matches the web app's dark palette: shared colors in `src/theme.ts`, applied to the tab bar, header and screens.
 - [ ] Copy `types.ts`, `util.ts` and `fixtures.ts` from web, adjusting imports as needed.
 - [ ] Shelf list with `FlatList`, keyed by book id, showing cover, title, author and year.

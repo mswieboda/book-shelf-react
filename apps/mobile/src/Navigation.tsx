@@ -27,9 +27,18 @@ const BottomTabs = createBottomTabNavigator({
     tabBarInactiveTintColor: colors.accent,
   },
   screens: {
-    Shelf: ShelfScreen,
+    Shelf: {
+      screen: ShelfScreen,
+      options: { title: 'My Shelf' },
+    },
     Search: SearchScreen,
   },
 })
+
+type BottomTabsType = typeof BottomTabs
+
+declare module '@react-navigation/core' {
+  interface RootNavigator extends BottomTabsType {}
+}
 
 export const Navigation = createStaticNavigation(BottomTabs)

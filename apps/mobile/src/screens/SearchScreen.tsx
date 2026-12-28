@@ -1,10 +1,14 @@
 import { StyleSheet, Text, View } from 'react-native'
+import { StaticScreenProps } from '@react-navigation/native'
 import { colors } from '../theme'
 
-export function SearchScreen() {
+type Props = StaticScreenProps<{ query?: string } | undefined>
+
+export function SearchScreen({ route }: Props) {
+  // route.params?.query is string | undefined
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Search</Text>
+      <Text style={styles.content}>No search results</Text>
     </View>
   )
 }
@@ -16,5 +20,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.background,
   },
-  title: { color: colors.accent, fontSize: 20, fontWeight: 'bold' },
+  content: { color: colors.accent, fontSize: 20, fontWeight: 'bold' },
 })
