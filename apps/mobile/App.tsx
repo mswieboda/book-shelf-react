@@ -1,22 +1,11 @@
-import { StatusBar, StyleSheet, Text, View } from 'react-native';
+import { StatusBar } from 'react-native';
+import { Navigation } from './src/Navigation'
 
-function App() {
+export default function App() {
   return (
-    <View style={styles.container}>
+    <>
       <StatusBar barStyle="dark-content" />
-      <Text style={styles.title}>Shelf</Text>
-    </View>
-  );
+      <Navigation />
+    </>
+  )
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'white',
-  },
-  title: { color: 'black', fontSize: 24 },
-});
-
-export default App;
