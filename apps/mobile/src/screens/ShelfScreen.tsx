@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native'
+import { colors } from '../theme'
 
 export function ShelfScreen() {
   return (
@@ -13,7 +14,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'white',
+    backgroundColor: colors.background,
   },
-  title: { color: 'black', fontSize: 24 },
+  title: { color: colors.accent, fontSize: 20, fontWeight: 'bold' },
 })
