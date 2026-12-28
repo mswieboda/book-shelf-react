@@ -4,13 +4,22 @@ import axios, {
 } from 'axios'
 
 // --- Error Types / Classes ---
-export type ApiErrorCode = 'TIMEOUT' | 'NETWORK' | 'CANCELED' | 'HTTP' | 'UNKNOWN'
+export type ApiErrorCode =
+  | 'TIMEOUT'
+  | 'NETWORK'
+  | 'CANCELED'
+  | 'HTTP'
+  | 'UNKNOWN'
 
 export class ApiError extends Error {
   readonly code: ApiErrorCode
   readonly status: number | null
 
-  constructor(message: string, code: ApiErrorCode, status: number | null = null) {
+  constructor(
+    message: string,
+    code: ApiErrorCode,
+    status: number | null = null,
+  ) {
     super(message)
 
     this.name = 'ApiError'
@@ -25,15 +34,20 @@ export class ApiError extends Error {
 const describe = (config?: InternalAxiosRequestConfig) =>
   `${config?.method?.toUpperCase()} ${config?.url}`
 
-const toApiError = (error: unknown): ApiError =>  {
+const toApiError = (error: unknown): ApiError => {
   if (axios.isCancel(error)) return new ApiError('Request canceled', 'CANCELED')
   if (axios.isAxiosError(error)) {
-    if (error.code === 'ECONNABORTED') return new ApiError('Request timed out', 'TIMEOUT')
+    if (error.code === 'ECONNABORTED')
+      return new ApiError('Request timed out', 'TIMEOUT')
     if (!error.response) return new ApiError('Network error', 'NETWORK')
 
     const data = error?.response?.data
 
-    return new ApiError(data?.error ?? error.message, 'HTTP', error.response.status)
+    return new ApiError(
+      data?.error ?? error.message,
+      'HTTP',
+      error.response.status,
+    )
   }
 
   return new ApiError('Unknown error', 'UNKNOWN')
@@ -48,7 +62,12 @@ export const createHttpClient = (config: CreateAxiosDefaults) => {
     // console log in DEV
     if (import.meta.env.DEV) {
       const showData = false
-      console.log('→', describe(config), config.params ?? '', showData ? config.data : '')
+      console.log(
+        '→',
+        describe(config),
+        config.params ?? '',
+        showData ? config.data : '',
+      )
     }
 
     return config // must return the config, or the request is sent with `undefined`
@@ -60,12 +79,16 @@ export const createHttpClient = (config: CreateAxiosDefaults) => {
       // console log in DEV
       if (import.meta.env.DEV) {
         const showData = false
-        console.log('←', describe(response.config), showData ? response.data : '')
+        console.log(
+          '←',
+          describe(response.config),
+          showData ? response.data : '',
+        )
       }
 
       return response
     },
-    (error: unknown) => Promise.reject(toApiError(error))
+    (error: unknown) => Promise.reject(toApiError(error)),
   )
 
   return instance

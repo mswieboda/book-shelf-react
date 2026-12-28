@@ -7,7 +7,8 @@
     "lint": "eslint .",
     "start": "react-native start",
     "test": "jest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write \"**/*.{ts,tsx,js}\""
   },
   "dependencies": {
     "@react-navigation/bottom-tabs": "^7.24.0",

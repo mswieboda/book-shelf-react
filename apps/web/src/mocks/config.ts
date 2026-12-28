@@ -18,7 +18,10 @@ function readNumber(key: string, fallback: number): number {
 
 export const mockConfig = {
   /** Base latency in ms. Each request waits between this and 2x this. (0 under Vitest.) */
-  latencyMs: readNumber('mock:latency', import.meta.env.MODE === 'test' ? 0 : 400),
+  latencyMs: readNumber(
+    'mock:latency',
+    import.meta.env.MODE === 'test' ? 0 : 400,
+  ),
   /** 0..1 chance that any /api request fails with a 500. */
   failRate: readNumber('mock:failRate', 0),
 }

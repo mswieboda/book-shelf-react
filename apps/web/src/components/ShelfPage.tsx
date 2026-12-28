@@ -5,12 +5,21 @@ import {
   type SortOrder,
   SORT_LABELS,
 } from '@/app/shelf/types'
-import { filterBooks, sortBooks, updateBookStatus, removeBook } from '@/app/shelf/util'
+import {
+  filterBooks,
+  sortBooks,
+  updateBookStatus,
+  removeBook,
+} from '@/app/shelf/util'
 import { FilterBar } from '@/components/FilterBar'
 import { ShelfList } from '@/components/ShelfList'
 
-type SortSelectProps = { sort: SortOrder, onChange: (sort: string) => void, className: string }
-const SortSelect = ({sort, onChange, className}: SortSelectProps) => {
+type SortSelectProps = {
+  sort: SortOrder
+  onChange: (sort: string) => void
+  className: string
+}
+const SortSelect = ({ sort, onChange, className }: SortSelectProps) => {
   return (
     <select
       name="sort"
@@ -19,7 +28,11 @@ const SortSelect = ({sort, onChange, className}: SortSelectProps) => {
       className={className}
     >
       {Object.entries(SORT_LABELS).map(([sort, label]) => {
-        return <option key={sort} value={sort}>Sort: {label}</option>
+        return (
+          <option key={sort} value={sort}>
+            Sort: {label}
+          </option>
+        )
       })}
     </select>
   )
@@ -38,14 +51,21 @@ export const ShelfPage = () => {
       <div className="flex justify-center mt-4">
         <div className="flex-1 flex justify-center">
           <FilterBar books={books} filter={filter} onFilterChange={setFilter} />
-          <SortSelect key="sort" sort={sort} onChange={onSortChange} className="flex-1" />
+          <SortSelect
+            key="sort"
+            sort={sort}
+            onChange={onSortChange}
+            className="flex-1"
+          />
         </div>
       </div>
 
       <ShelfList
         books={visibleBooks}
-        onUpdateStatus={(id, newStatus) => setBooks(prev => updateBookStatus(id, newStatus, prev))}
-        onRemove={(id) => setBooks(prev => removeBook(id, prev))}
+        onUpdateStatus={(id, newStatus) =>
+          setBooks(prev => updateBookStatus(id, newStatus, prev))
+        }
+        onRemove={id => setBooks(prev => removeBook(id, prev))}
       />
     </div>
   )

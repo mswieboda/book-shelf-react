@@ -5,7 +5,7 @@ export const shelfBooks: ShelfBook[] = [
     id: 'asdf34234d',
     workKey: '/works/OL15692462W',
     title: 'A Song of Ice and Fire (1-4)',
-    author: "George R.R. Martin",
+    author: 'George R.R. Martin',
     coverId: 11300908,
     publishYear: 2011,
     status: 'reading',

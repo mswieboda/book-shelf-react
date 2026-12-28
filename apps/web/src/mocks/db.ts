@@ -106,27 +106,35 @@ export const db = {
     return rows
   },
   find(id: string): ShelfBookRecord | undefined {
-    return rows.find((r) => r.id === id)
+    return rows.find(r => r.id === id)
   },
   findByWorkKey(workKey: string): ShelfBookRecord | undefined {
-    return rows.find((r) => r.workKey === workKey)
+    return rows.find(r => r.workKey === workKey)
   },
   insert(row: ShelfBookRecord): ShelfBookRecord {
     rows = [...rows, row]
     persist()
     return row
   },
-  update(id: string, patch: Partial<ShelfBookRecord>): ShelfBookRecord | undefined {
-    const existing = rows.find((r) => r.id === id)
+  update(
+    id: string,
+    patch: Partial<ShelfBookRecord>,
+  ): ShelfBookRecord | undefined {
+    const existing = rows.find(r => r.id === id)
     if (!existing) return undefined
-    const updated = { ...existing, ...patch, id, updatedAt: new Date().toISOString() }
-    rows = rows.map((r) => (r.id === id ? updated : r))
+    const updated = {
+      ...existing,
+      ...patch,
+      id,
+      updatedAt: new Date().toISOString(),
+    }
+    rows = rows.map(r => (r.id === id ? updated : r))
     persist()
     return updated
   },
   remove(id: string): boolean {
     const before = rows.length
-    rows = rows.filter((r) => r.id !== id)
+    rows = rows.filter(r => r.id !== id)
     persist()
     return rows.length !== before
   },

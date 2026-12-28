@@ -5,7 +5,7 @@ export function SearchScreen() {
     <View style={styles.container}>
       <Text style={styles.title}>Search</Text>
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
@@ -16,4 +16,4 @@ const styles = StyleSheet.create({
     backgroundColor: 'white',
   },
   title: { color: 'black', fontSize: 24 },
-});
+})

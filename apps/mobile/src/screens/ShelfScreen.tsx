@@ -5,7 +5,7 @@ export function ShelfScreen() {
     <View style={styles.container}>
       <Text style={styles.title}>My Shelf</Text>
     </View>
-  );
+  )
 }
 
 const styles = StyleSheet.create({
@@ -16,4 +16,4 @@ const styles = StyleSheet.create({
     backgroundColor: 'white',
   },
   title: { color: 'black', fontSize: 24 },
-});
+})

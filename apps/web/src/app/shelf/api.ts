@@ -8,7 +8,7 @@ import {
 
 export const getShelf = (
   status?: ReadingStatus,
-  options?: { signal?: AbortSignal }
+  options?: { signal?: AbortSignal },
 ): Promise<ShelfBook[]> => {
   const url = `/shelf`
   const config = { params: { status }, signal: options?.signal }
@@ -20,7 +20,7 @@ export const getShelf = (
 
 export const getBook = (
   id: string,
-  options?: { signal?: AbortSignal }
+  options?: { signal?: AbortSignal },
 ): Promise<ShelfBook> => {
   const url = `/shelf/${id}`
   const config = { signal: options?.signal }
@@ -30,30 +30,34 @@ export const getBook = (
 
 export const addBook = (
   book: AddShelfBook,
-  options?: { signal?: AbortSignal }
+  options?: { signal?: AbortSignal },
 ): Promise<ShelfBook> => {
   const url = `/shelf`
   const config = { signal: options?.signal }
   const data = book
 
-  return serverApi.post<ShelfBook>(url, data, config).then(response => response.data)
+  return serverApi
+    .post<ShelfBook>(url, data, config)
+    .then(response => response.data)
 }
 
 export const updateBook = (
   id: string,
   book: Partial<Pick<ShelfBook, UpdateBookData>>,
-  options?: { signal?: AbortSignal }
+  options?: { signal?: AbortSignal },
 ): Promise<ShelfBook> => {
   const url = `/shelf/${id}`
   const config = { signal: options?.signal }
   const data = book
 
-  return serverApi.patch<ShelfBook>(url, data, config).then(response => response.data)
+  return serverApi
+    .patch<ShelfBook>(url, data, config)
+    .then(response => response.data)
 }
 
 export const removeBook = (
   id: string,
-  options?: { signal?: AbortSignal }
+  options?: { signal?: AbortSignal },
 ): Promise<void> => {
   const url = `/shelf/${id}`
   const config = { signal: options?.signal }

@@ -40,9 +40,11 @@ export const handlers = [
     if (status !== null && !isStatus(status)) {
       return error(400, `status must be one of: ${STATUSES.join(', ')}`)
     }
-    const rows = status ? db.all().filter((r) => r.status === status) : db.all()
+    const rows = status ? db.all().filter(r => r.status === status) : db.all()
     // newest first
-    return HttpResponse.json([...rows].sort((a, b) => b.addedAt.localeCompare(a.addedAt)))
+    return HttpResponse.json(
+      [...rows].sort((a, b) => b.addedAt.localeCompare(a.addedAt)),
+    )
   }),
 
   // GET /api/shelf/:id
@@ -59,8 +61,15 @@ export const handlers = [
     const failure = await networkConditions()
     if (failure) return failure
 
-    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
-    if (!body || typeof body.workKey !== 'string' || typeof body.title !== 'string') {
+    const body = (await request.json().catch(() => null)) as Record<
+      string,
+      unknown
+    > | null
+    if (
+      !body ||
+      typeof body.workKey !== 'string' ||
+      typeof body.title !== 'string'
+    ) {
       return error(400, 'workKey and title are required strings')
     }
     if (body.status !== undefined && !isStatus(body.status)) {
@@ -77,7 +86,8 @@ export const handlers = [
       title: body.title,
       author: typeof body.author === 'string' ? body.author : '',
       coverId: typeof body.coverId === 'number' ? body.coverId : null,
-      publishYear: typeof body.publishYear === 'number' ? body.publishYear : null,
+      publishYear:
+        typeof body.publishYear === 'number' ? body.publishYear : null,
       status: isStatus(body.status) ? body.status : 'want',
       rating: null,
       notes: '',
@@ -95,24 +105,33 @@ export const handlers = [
     const id = String(params.id)
     if (!db.find(id)) return error(404, 'Book not found on shelf')
 
-    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
+    const body = (await request.json().catch(() => null)) as Record<
+      string,
+      unknown
+    > | null
     if (!body) return error(400, 'Body must be JSON')
 
     const patch: Partial<ShelfBookRecord> = {}
     if ('status' in body) {
-      if (!isStatus(body.status)) return error(400, `status must be one of: ${STATUSES.join(', ')}`)
+      if (!isStatus(body.status))
+        return error(400, `status must be one of: ${STATUSES.join(', ')}`)
       patch.status = body.status
     }
     if ('rating' in body) {
       const r = body.rating
-      if (r !== null && !(typeof r === 'number' && Number.isInteger(r) && r >= 1 && r <= 5)) {
+      if (
+        r !== null &&
+        !(typeof r === 'number' && Number.isInteger(r) && r >= 1 && r <= 5)
+      ) {
         return error(400, 'rating must be an integer 1-5, or null')
       }
       patch.rating = r
     }
     if ('notes' in body) {
-      if (typeof body.notes !== 'string') return error(400, 'notes must be a string')
-      if (body.notes.length > NOTES_MAX) return error(400, `notes must be at most ${NOTES_MAX} characters`)
+      if (typeof body.notes !== 'string')
+        return error(400, 'notes must be a string')
+      if (body.notes.length > NOTES_MAX)
+        return error(400, `notes must be at most ${NOTES_MAX} characters`)
       patch.notes = body.notes
     }
     if (Object.keys(patch).length === 0) {
