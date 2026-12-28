@@ -39,14 +39,14 @@ This is the working plan: scope, architecture decisions, and a checklist per mil
 | M0 | Orientation and component tree | Done |
 | M1 | Shelf UI on local data | Done |
 | M2 | HTTP client and API layer | Done |
-| M3 | Express API, live data, Postgres | **Next** |
+| M3 | Express API, live data, Postgres | Planned (after R1) |
 | M4 | Open Library search | Planned |
 | M5 | Query cache | Planned |
 | M6 | Mutations and optimistic UI | Planned |
 | M7 | Routing and URL state | Planned |
 | M8 | Theme and shelf preferences | Planned |
 | M9 | Error boundaries and code splitting | Planned |
-| M10 | Frontend tests | Planned |
+| M10 | Frontend test coverage | Planned |
 | **Part 2: Backend services** | | |
 | B0 | Postgres and server scaffold | Mostly done |
 | B3 | API tests | Planned |
@@ -54,8 +54,14 @@ This is the working plan: scope, architecture decisions, and a checklist per mil
 | B5 | Extract reviews; Node becomes the gateway | Planned |
 | B6 | GraphQL | Planned |
 | B7 | Full Docker Compose stack | Planned |
+| **Part 3: Mobile app** | | |
+| R0 | Android scaffold | Done |
+| R1 | Shelf screen on local data | **Next** |
+| R2 | Live data | Planned |
 
 B1 and B2 were folded into M3.
+
+**Current order:** R0 → R1 → M3.1 → M3.2 → M3.3 → R2 → M3.4 → M4 onwards.
 
 ## Architecture conventions
 
@@ -64,6 +70,7 @@ B1 and B2 were folded into M3.
 3. **App code never imports from `src/mocks/`.** The mock backend is reachable only over HTTP. After M3.2, only tests use it.
 4. **Every piece of state has one home:** server cache, URL, local, shared client or form. Anything that can be derived is computed during render.
 5. **Commits are prefixed with their milestone**, e.g. `M3.3: fetch shelf with useEffect`.
+6. **Tests arrive with the feature**, starting in R0 on mobile and M3.3 on web. M10 fills the gaps.
 
 **Paths:** in Part 1, `src/`, `public/` and `vite.config.ts` are relative to `apps/web/`. Other paths are relative to the repo root.
 
@@ -180,7 +187,7 @@ Until M3.4, data resets whenever the server restarts, including on every save un
 
 - [ ] Vite proxy in `vite.config.ts`: `server: { proxy: { '/api': 'http://localhost:4000' } }`. The axios `baseURL` stays `/api`.
 - [ ] Remove MSW from the running app: `enableMocking` in `main.tsx`, `src/mocks/browser.ts`, `public/mockServiceWorker.js`, and the `msw.workerDirectory` block in `apps/web/package.json`.
-- [ ] Keep the `msw` package and `src/mocks/{handlers,db,config,node}.ts` for the M10 tests, so they won't need a running server or database.
+- [ ] Keep the `msw` package and `src/mocks/{handlers,db,config,node}.ts` for frontend tests (from M3.3), so they won't need a running server or database.
 - [ ] Unregister the old service worker (DevTools → Application → Service workers → **Unregister**, then hard reload).
 - [ ] Verify with both servers running: `await shelfApi.getShelf()` in the console returns 4 books, the Network tab no longer says "(from service worker)", and the request shows up in the Express logs.
 - [ ] Verify which `ApiError` code the UI gets when Express is stopped and the proxy can't connect.
@@ -203,9 +210,18 @@ The proxy keeps browser requests same-origin, so the API needs no CORS setup in 
 - [ ] Expose `refetch` and connect it to a **Retry** button in the error state.
 - [ ] Verify against a slow, unreliable server: `MOCK_LATENCY=2000 MOCK_FAIL_RATE=0.3 npm run dev` in `apps/server/`.
 
+**Test it**
+
+Adds `vitest`, `jsdom`, `@testing-library/react`, `@testing-library/user-event` and `@testing-library/jest-dom`.
+
+- [ ] Vitest config in `vite.config.ts` (`environment: 'jsdom'`, `setupFiles: ['src/test/setup.ts']`), and a `test` script.
+- [ ] `src/test/setup.ts`: start, reset and close the MSW server from `src/mocks/node.ts`. After each test, clear `localStorage` and restore the seed data through `/api/_reset`.
+- [ ] Unit tests for `src/app/shelf/util.ts`, including that inputs aren't mutated.
+- [ ] `useShelf`: loading, success and error states, and refetching when the filter changes.
+
 **Known limitation:** status changes and removals are local only until M6, so they revert on a tab switch and the counts don't follow them.
 
-**Done when:** nothing imports `fixtures.ts`, each tab sends its own request, all four states display properly, and fast tab switching never shows the wrong books.
+**Done when:** nothing imports `fixtures.ts`, each tab sends its own request, all four states display properly, fast tab switching never shows the wrong books, and the tests pass.
 
 <details><summary>Implementation notes: hook outline</summary>
 
@@ -266,6 +282,7 @@ Add a Search section, either above the shelf or behind a simple toggle until rou
 - [ ] `useSearch(query)` hook, using the same effect and abort pattern as `useShelf` until M5 unifies them.
 - [ ] **+ Add** on each result calls `addBook()`, is disabled while in flight, and shows a clear message on `409`.
 - [ ] Books already on the shelf show "✓ On shelf" instead of the button.
+- [ ] Test `useDebouncedValue` with fake timers and `renderHook`, and the Open Library response mapping.
 - [ ] Carried over from M2: make `ShelfBook.publishYear` and `AddShelfBook.publishYear` `number | null`, and handle a missing year in sorting and display.
 
 **Known limitations going into M5 and M6**
@@ -307,10 +324,13 @@ A small query cache and one generic hook, replacing the fetching logic in `useSh
 - [ ] "✓ On shelf" reads the same cached shelf query, with no duplicate request, including under StrictMode.
 - [ ] A successful **+ Add** invalidates `shelfKeys.all`, and the shelf updates without a refresh.
 - [ ] Visited tabs show instantly within `staleTime`.
+- [ ] `queryCache` tests: two simultaneous fetches for the same key call `fn` once, fresh data is reused within `staleTime`, and `invalidate` refetches by prefix. Clear `queryCache` after each test in `src/test/setup.ts`.
 
 **Design notes**
 - **No aborting in the cache layer.** Several components can share one request, so aborting when one unmounts would break the others. Results are stored per key, so a late `want` response can't overwrite the `reading` tab.
 - **Known limits:** memory growth without eviction, and pagination. Both are in the backlog.
+
+**Open question:** `queryCache` is module-level, so it leaks between tests unless cleared. Creating it per app and providing it through Context would remove that.
 
 <details><summary>Implementation notes: subscribing React to the cache</summary>
 
@@ -345,6 +365,7 @@ Keep the original key array next to each entry and match element by element: `['
 - [ ] Compare the two refresh strategies, invalidate-and-refetch vs. writing the `PATCH` response into the cache, and record the choice.
 - [ ] Feature hooks `useUpdateBook()`, `useRemoveBook()` and `useAddBook()`, so components don't know about cache keys.
 - [ ] Verify with `MOCK_FAIL_RATE=0.5` that the UI always ends up matching the server.
+- [ ] Test that an optimistic status change rolls back when `PATCH` fails.
 
 **Open questions**
 - **Filtered lists:** when a book moves from "Reading" to "Done", which cached lists update, and does it leave the current tab at once? The alternative is to fetch the whole shelf once and filter on the client.
@@ -409,24 +430,19 @@ Adds `react-error-boundary`.
 
 ---
 
-## Milestone 10: Frontend tests
+## Milestone 10: Frontend test coverage
 
-Adds `vitest`, `jsdom`, `@testing-library/react`, `@testing-library/user-event` and `@testing-library/jest-dom`.
+The setup and the first tests arrive in M3.3, and M4–M6 add their own. This milestone covers full user flows and fills the gaps.
 
 Tests run against the MSW `server` from `src/mocks/node.ts`, so they don't need Express or Postgres, and the real axios layer is exercised. The trade-off is that the handlers must stay in line with `docs/API.md`, and they don't cover restore-on-re-add from M3.4.
 
-- [ ] Vitest config in `vite.config.ts` (`environment: 'jsdom'`, `setupFiles: ['src/test/setup.ts']`), and a `test` script.
-- [ ] `src/test/setup.ts`: start, reset and close the MSW server. After each test, also clear `queryCache` and `localStorage`, and restore the seed data through `/api/_reset`.
 - [ ] `src/test/render.tsx`: `renderWithProviders(ui, { route })` with a `MemoryRouter` and the theme provider.
-- [ ] Coverage, querying by role and label:
+- [ ] User flows, querying by role and label:
   - [ ] The shelf shows the 4 seeded books.
   - [ ] The "Reading" tab shows only reading books and sets `?status=reading`.
-  - [ ] The error state appears when the API fails.
-  - [ ] An optimistic status change rolls back when `PATCH` fails.
-  - [ ] `queryCache`: two simultaneous fetches for the same key call `fn` once.
-  - [ ] `useDebouncedValue`, with fake timers and `renderHook`.
-
-**Open question:** `queryCache` is module-level, so it leaks between tests unless cleared. Creating it per app and providing it through Context would remove that.
+  - [ ] The error state appears when the API fails, and **Retry** recovers.
+  - [ ] Searching for a book and adding it shows it on the shelf.
+- [ ] Review what earlier milestones left untested, and cover what matters.
 
 ---
 
@@ -498,6 +514,7 @@ M3 delivers a Node monolith. Part 2 adds tests, then splits it: **monolith first
 ```
 apps/web/            React app: its own package.json, Vite and TypeScript config
 apps/server/         Node gateway: its own package.json, tsconfig and prisma/
+apps/mobile/         React Native Android app (from R0)
 services/reviews/    Rails API + Grape
 docker/              Postgres init script
 docker-compose.yml
@@ -625,3 +642,69 @@ GraphQL sits next to REST in Node and calls the **same services**.
 - **Apollo Client** for one screen, compared with `queryCache`.
 - **NestJS comparison:** port one module and compare it with the hand-wired layers.
 - **Observability:** OpenTelemetry tracing across Node → Ruby.
+
+---
+
+# Part 3: Mobile app
+
+An Android app in `apps/mobile` that mirrors the web app and uses the same API. R0 and R1 need no backend, so they come before M3. In this part, `src/` and `android/` are relative to `apps/mobile/`.
+
+| Decision | Choice | Why |
+|---|---|---|
+| Scaffold | React Native Community CLI, TypeScript, function components | Direct access to the native project, with no dependency on Expo. The cost is more setup and more manual upgrades |
+| Version | React Native **0.88.x** | Still supported, and more settled than 0.89, which was released in December 2026 |
+| Platform | **Android only** | One native project to build and test. `ios/` can be generated later, since the TypeScript code is shared |
+| Navigation | React Navigation 7: bottom tabs, with a native stack when the detail screen arrives | Widely used, and works with or without Expo |
+| Styling | `StyleSheet` | Built in, with no extra build setup |
+| Data | axios and the same purpose-built data layer as web | One approach to caching and errors across both apps |
+| Tests | Jest + React Native Testing Library | Jest is React Native's default; the test style matches web |
+| Sharing code with web | **Copy first.** Extract a root `shared/` package once the duplication becomes a burden | Avoids npm workspace and Metro setup before it pays off |
+
+## Milestone R0: Android scaffold
+
+- [x] Check the JDK, Android SDK and emulator against the [React Native environment setup](https://reactnative.dev/docs/set-up-your-environment) for 0.88.
+- [x] Scaffold `apps/mobile` with `@react-native-community/cli init`, pinned to 0.88.x, without a nested git repo.
+- [x] Remove the iOS parts: `ios/`, the CocoaPods `Gemfile` and the `ios` script.
+- [x] Add `.node-version`, as in the other apps.
+- [x] The app runs on the Android emulator, and an edit shows up through Fast Refresh.
+- [x] Typecheck and lint pass, and the scaffold's Jest setup runs one passing test.
+- [x] Document the setup and daily commands in `apps/mobile/README.md`.
+
+---
+
+## Milestone R1: Shelf screen on local data
+
+The mobile version of M1.
+
+- [ ] Bottom tabs: **My shelf** and a placeholder **Search**, with typed route params.
+- [ ] Copy `types.ts`, `util.ts` and `fixtures.ts` from web, adjusting imports as needed.
+- [ ] Shelf list with `FlatList`, keyed by book id, showing cover, title, author and year.
+- [ ] Filter with counts, and sort.
+- [ ] Change a book's status, and remove a book.
+- [ ] Empty state for each filter.
+- [ ] Layout respects safe areas, and touch targets are at least 48dp.
+- [ ] Add React Native Testing Library, and test filtering, changing status and removing a book.
+
+**Open question:** React Native has no built-in `<select>`. Choose a control for status and sort, such as a modal list or a row of buttons.
+
+**Design note:** state ownership matches M1. The screen owns `books`, the filter and the sort; the visible list and counts are derived during render.
+
+---
+
+## Milestone R2: Live data
+
+Needs M3.1 for the API, and follows M3.3 so that `useShelf` is settled on web first.
+
+- [ ] Port the HTTP client, `ApiError` and the shelf API functions. `import.meta.env.DEV` becomes `__DEV__`.
+- [ ] Keep the API base URL in one config file. It has to be absolute, since there is no Vite proxy: `http://10.0.2.2:4000/api` reaches the host machine from the Android emulator.
+- [ ] Port `useShelf`, use it in the shelf screen, and delete the fixtures.
+- [ ] Loading, error (with **Retry**), empty and list states, plus pull to refresh.
+- [ ] Test the loading, success and error states.
+- [ ] Verify with `MOCK_LATENCY=2000 MOCK_FAIL_RATE=0.3`, and with Express stopped.
+
+**Design notes**
+- On a USB-connected phone, `adb reverse tcp:4000 tcp:4000` makes the API available at `localhost:4000`.
+- CORS is a browser rule, so it doesn't apply to native requests.
+- Status changes and removals stay local until the mobile version of M6, as on web.
+
+**After R2:** each data feature (M4–M6) is built on web first, then ported. Those milestones get added here once the web versions settle.

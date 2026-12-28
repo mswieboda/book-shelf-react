@@ -194,5 +194,5 @@ apps/web/src/
   hooks/                generic hooks: useDebouncedValue (M4), useApiQuery (M5), useApiMutation (M6)
   stores/               Zustand stores (M8)
   mocks/                MSW backend (tests only after M3.2; never imported by app code)
-  test/                 test setup and renderWithProviders (M10)
+  test/                 test setup (M3.3) and renderWithProviders (M10)
 ```
