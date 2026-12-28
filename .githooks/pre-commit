@@ -1,0 +1,39 @@
+#!/bin/bash
+# Formats staged JS/TS with each app's own Prettier before committing.
+# Enable once per clone: git config core.hooksPath .githooks
+#
+# It formats the staged content, not the file on disk, so changes left unstaged
+# by `git add -p` stay out of the commit.
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+for app in apps/web apps/mobile; do
+  prettier="$PWD/$app/node_modules/.bin/prettier"
+
+  while IFS= read -r -d '' file; do
+    if [ ! -x "$prettier" ]; then
+      echo "pre-commit: Prettier isn't installed in $app. Run npm install there." >&2
+      exit 1
+    fi
+
+    git cat-file blob ":$file" > "$tmp/before"
+    if ! (cd "$app" && "$prettier" --stdin-filepath "${file#"$app"/}") < "$tmp/before" > "$tmp/after"; then
+      echo "pre-commit: Prettier couldn't format $file" >&2
+      exit 1
+    fi
+    cmp -s "$tmp/before" "$tmp/after" && continue
+
+    # Update the file on disk too, unless it has unstaged changes.
+    if cmp -s "$tmp/before" "$file"; then
+      cat "$tmp/after" > "$file"
+    fi
+
+    mode=$(git ls-files -s -- "$file" | cut -d' ' -f1)
+    blob=$(git hash-object -w "$tmp/after")
+    git update-index --cacheinfo "$mode,$blob,$file"
+    echo "pre-commit: formatted $file"
+  done < <(git diff --cached --name-only --diff-filter=ACMR -z -- "$app/*.ts" "$app/*.tsx" "$app/*.js")
+done

@@ -23,6 +23,12 @@ In dev, a service worker ([MSW](https://mswjs.io), in `apps/web/src/mocks/`) cur
 
 For the backend, see [docs/BACKEND_SETUP.md](docs/BACKEND_SETUP.md).
 
+To format staged code automatically on each commit, turn on the Git hook once per clone (it needs `npm install` in each app you change):
+
+```sh
+git config core.hooksPath .githooks
+```
+
 ## Scripts
 
 Run these from `apps/web/`:
@@ -31,6 +37,7 @@ Run these from `apps/web/`:
 - `npm run build`: type-check and build for production
 - `npm run typecheck`: type-check only
 - `npm run lint`: run ESLint
+- `npm run format`: format with Prettier
 - `npm run preview`: preview the production build (without `/api`)
 
 ## Docs
