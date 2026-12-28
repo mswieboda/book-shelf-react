@@ -29,7 +29,7 @@ The domain is small on purpose, so your attention goes to the **React fundamenta
 
 **What's provided:**
 - Vite + React 19 + TypeScript + Tailwind v4 (already set up)
-- A **fake backend** (MSW) that answers HTTP requests to `/api/*` like a real server, with latency, validation errors, and switchable random failures. See [`docs/API.md`](docs/API.md).
+- A **fake backend** (MSW) that answers `/api/*` in the browser during M0–M2. You replace it with your own Express server in M3, and it stays on for frontend tests (M10). Both follow the contract in [`docs/API.md`](docs/API.md).
 - [`docs/PRIMER.md`](docs/PRIMER.md): the architecture cheat sheet. Read sections 1–3 before you start.
 
 **What's not provided:** any app code. That's your job.
@@ -38,25 +38,25 @@ The domain is small on purpose, so your attention goes to the **React fundamenta
 
 ## Ground rules
 
-1. **Don't import from `src/mocks/`** in app code. It's "the server", reachable only over HTTP.
+1. **Don't import from `src/mocks/`** in app code. It's a stand-in for the server, reachable only over HTTP. After M3.2, only tests use it.
 2. **Components never import axios.** They call hooks, hooks call API functions, and API functions use your axios instance. (Why: [primer, section 2](docs/PRIMER.md#2-getting-data-from-a-server-the-layers).)
-3. **One milestone at a time**, with a git commit at the end of each (`git commit -m "M3: fetch shelf with useEffect"`). Then you can diff milestones and see your architecture evolve.
+3. **One milestone at a time**, with a git commit at the end of each (`git commit -m "M3.3: fetch shelf with useEffect"`). Then you can diff milestones and see your architecture evolve.
 4. **Talk out loud / write it down first.** Before each milestone, sketch the component tree and decide *where each piece of state lives*. That's the part interviews grade.
 5. **Hints are folded.** Try for 10–15 minutes before opening one.
 6. **Stuck or done? Ask Claude to review**, not to solve: "review my M5, don't give me the answer, just point at problems."
 7. Styling is not the point. Use plain Tailwind utilities and move on.
 
-**Pacing:** Milestones 0–7 are the core (about a weekend; M5 and M6 are the meatiest). 8–10 level you up. Each has a rough time box. If you blow through it, stop, look at the hints, and keep moving.
+**Pacing:** Milestones 0–7 are the core (a long weekend; M3, M5 and M6 are the meatiest, and M3 includes building the API). 8–10 level you up. Each has a rough time box. If you blow through it, stop, look at the hints, and keep moving.
 
 ---
 
 ## Milestone 0: Orientation (15 min)
 
-- [ ] `npm run dev`, open the app, open DevTools.
-- [ ] In the console, run `await (await fetch('/api/shelf')).json()`. You should get 4 seeded books. Check the Network tab: the request is answered by the mock service worker. (Plain `fetch` is fine for poking around in the console. The app will use axios.)
-- [ ] Open `https://openlibrary.org/search.json?q=hobbit&fields=key,title,author_name,first_publish_year,cover_i&limit=5` in a tab and get a feel for the response.
-- [ ] Read [`docs/PRIMER.md`](docs/PRIMER.md) sections 1–3.
-- [ ] On paper: draw the component tree for the two screens above, and label every piece of state with its kind (server / URL / local / shared client / form). Keep the paper; you'll check it against the final app.
+- [x] `npm run dev`, open the app, open DevTools.
+- [x] In the console, run `await (await fetch('/api/shelf')).json()`. You should get 4 seeded books. Check the Network tab: the request is answered by the mock service worker. (Plain `fetch` is fine for poking around in the console. The app will use axios.)
+- [x] Open `https://openlibrary.org/search.json?q=hobbit&fields=key,title,author_name,first_publish_year,cover_i&limit=5` in a tab and get a feel for the response.
+- [x] Read [`docs/PRIMER.md`](docs/PRIMER.md) sections 1–3.
+- [x] On paper: draw the component tree for the two screens above, and label every piece of state with its kind (server / URL / local / shared client / form). Keep the paper; you'll check it against the final app.
 
 ---
 
@@ -64,12 +64,12 @@ The domain is small on purpose, so your attention goes to the **React fundamenta
 
 Build the **shelf screen** using a hardcoded array (copy 3–4 books from `/api/shelf` into `src/features/shelf/fixtures.ts`).
 
-- [ ] Write a `ShelfBook` type and a `ReadingStatus` type (`'want' | 'reading' | 'done'`) in `features/shelf/types.ts`.
-- [ ] Components: `ShelfPage` → `StatusFilter` + `ShelfList` → `BookCard`. Add a `Cover` component that handles `coverId === null`.
-- [ ] Filter tabs (All / Want / Reading / Done) with counts per tab.
-- [ ] A sort dropdown (newest added, title A–Z).
-- [ ] Each card has a status `<select>` that changes the book's status, and a remove button.
-- [ ] An empty state ("Nothing here yet") when a filter has no books.
+- [x] Write a `ShelfBook` type and a `ReadingStatus` type (`'want' | 'reading' | 'done'`) in `features/shelf/types.ts`.
+- [x] Components: `ShelfPage` → `StatusFilter` + `ShelfList` → `BookCard`. Add a `Cover` component that handles `coverId === null`.
+- [x] Filter tabs (All / Want / Reading / Done) with counts per tab.
+- [x] A sort dropdown (newest added, title A–Z).
+- [x] Each card has a status `<select>` that changes the book's status, and a remove button.
+- [x] An empty state ("Nothing here yet") when a filter has no books.
 
 **Concepts:** props vs state, lifting state up, lists and `key`, controlled `<select>`, immutable updates (`map` / `filter`, never `push` or mutation), **derived state**.
 
@@ -86,9 +86,9 @@ Build the **shelf screen** using a hardcoded array (copy 3–4 books from `/api/
 **Be ready to answer:** Why not store `filteredBooks` in state? Why does `key={index}` cause bugs here (try it with the remove button and a focused select)?
 
 > **Deferred from M1 (do as "M1.5", or fold into M3):**
-> - [ ] Empty state ("Nothing here yet") when a filter has no books. M3 already asks for an empty state, so it fits naturally there.
-> - [ ] `Cover` component that handles `coverId === null`.
-> - [ ] Decide the default filter: `ShelfPage` currently starts on `'want'`, not `'all'`.
+> - [x] Empty state ("Nothing here yet") when a filter has no books. M3 already asks for an empty state, so it fits naturally there.
+> - [x] `Cover` component that handles `coverId === null`.
+> - [x] Decide the default filter: `ShelfPage` currently starts on `'want'`, not `'all'`.
 
 ---
 
@@ -98,12 +98,12 @@ Build the **shelf screen** using a hardcoded array (copy 3–4 books from `/api/
 
 No UI changes yet. You're building the plumbing every later milestone sits on. An interviewer asking you to "design the API layer" wants to see this.
 
-- [ ] `src/lib/http.ts`: an axios **instance** for your backend, `axios.create({ baseURL: '/api', timeout: 10_000 })`.
-- [ ] A **response interceptor** that turns every failure into your own `ApiError` class (`status`, `message`, and `code`, e.g. `'TIMEOUT' | 'NETWORK' | 'CANCELED' | 'HTTP'`). Pull the message out of the server's `{ error: string }` body when there is one. After this, nothing outside `lib/` needs to know what an `AxiosError` looks like.
-- [ ] A **request interceptor** that does something real: in dev, log `→ GET /shelf` and time each request (stash the start time on the config), or attach an `Authorization: Bearer demo-token` header as you would for a real auth token. (The mock backend ignores it, but you can see it in the Network tab.)
-- [ ] `src/features/shelf/api.ts`: typed functions `getShelf(status?, opts?)`, `getBook(id)`, `addBook(input)`, `updateBook(id, patch)`, `removeBook(id)`. Each returns **data**, not the axios response (`Promise<ShelfBook[]>`, not `Promise<AxiosResponse<…>>`). Each accepts an optional `{ signal }` for cancellation.
-- [ ] A **second instance** for Open Library in `src/features/search/api.ts` (`baseURL: 'https://openlibrary.org'`), because different hosts get different config.
-- [ ] Prove it works without UI: temporarily expose it, e.g. `if (import.meta.env.DEV) Object.assign(window, { shelfApi })` in `main.tsx`, then in the console: `await shelfApi.getShelf('reading')`, `await shelfApi.updateBook('bad-id', { status: 'done' }).catch(e => e)` (it should be your `ApiError` with status 404), and `await shelfApi.addBook({ workKey: '/works/OL893414W', title: 'Dune' }).catch(e => e)` (409).
+- [x] `src/lib/http.ts`: an axios **instance** for your backend, `axios.create({ baseURL: '/api', timeout: 10_000 })`.
+- [x] A **response interceptor** that turns every failure into your own `ApiError` class (`status`, `message`, and `code`, e.g. `'TIMEOUT' | 'NETWORK' | 'CANCELED' | 'HTTP'`). Pull the message out of the server's `{ error: string }` body when there is one. After this, nothing outside `lib/` needs to know what an `AxiosError` looks like.
+- [x] A **request interceptor** that does something real: in dev, log `→ GET /shelf` and time each request (stash the start time on the config), or attach an `Authorization: Bearer demo-token` header as you would for a real auth token. (The mock backend ignores it, but you can see it in the Network tab.)
+- [x] `src/features/shelf/api.ts`: typed functions `getShelf(status?, opts?)`, `getBook(id)`, `addBook(input)`, `updateBook(id, patch)`, `removeBook(id)`. Each returns **data**, not the axios response (`Promise<ShelfBook[]>`, not `Promise<AxiosResponse<…>>`). Each accepts an optional `{ signal }` for cancellation.
+- [x] A **second instance** for Open Library in `src/features/search/api.ts` (`baseURL: 'https://openlibrary.org'`), because different hosts get different config.
+- [x] Prove it works without UI: temporarily expose it, e.g. `if (import.meta.env.DEV) Object.assign(window, { shelfApi })` in `main.tsx`, then in the console: `await shelfApi.getShelf('reading')`, `await shelfApi.updateBook('bad-id', { status: 'done' }).catch(e => e)` (it should be your `ApiError` with status 404), and `await shelfApi.addBook({ workKey: '/works/OL893414W', title: 'Dune' }).catch(e => e)` (409).
 
 **Concepts:** axios instances, interceptors, error normalization, TypeScript generics (`http.get<ShelfBook[]>(…)`), separation of concerns, cancellation with `AbortSignal`.
 
@@ -136,16 +136,129 @@ Keep the `CANCELED` case distinct: in later milestones a canceled request is exp
 
 ---
 
-## Milestone 3: Fetching in components with `useEffect` (45 min)
+## Milestone 3: A real API, then fetching from it (about 5 hr, in four steps)
 
-Replace the fixtures with real data via your API layer.
+You replace the browser mock with a real Express server, then fetch from it in React.
 
-- [ ] A custom hook `useShelf(status)` returning `{ data, error, isLoading, refetch }`, built from `useState` + `useEffect`.
-- [ ] Filter **on the server**: pass `?status=` when a tab is selected, refetching when it changes. (`http.get('/shelf', { params: { status } })`; axios drops `undefined` params for you.)
-- [ ] Handle **race conditions** with an `AbortController` in the effect cleanup, and ignore your `CANCELED` errors.
-- [ ] Loading state, error state with a **Retry** button, empty state.
-- [ ] Test it: in the console, `localStorage.setItem('mock:latency','2000')` and `localStorage.setItem('mock:failRate','0.3')`, then reload. Click through tabs quickly. Make sure the screen never shows the wrong tab's data.
-- [ ] Status changes and removes still only update local state for now. That's fine.
+| Step | What | Time |
+|---|---|---|
+| **M3.1** | Build the API in Express, with books held in memory | 1.5 hr |
+| **M3.2** | Point the frontend at it and remove MSW from the browser | 30 min |
+| **M3.3** | Fetch in React with `useShelf` | 1 hr |
+| **M3.4** | Replace the in-memory data with Postgres + Prisma | 1.5 hr |
+
+```
+Now:   ShelfPage → fixtures.ts
+M3.3:  ShelfPage → useShelf → getShelf() → axios → Vite proxy → Express → in-memory array
+M3.4:  the same, but                                            Express → Prisma → Postgres
+```
+
+The database comes last on purpose: the frontend can't tell where Express keeps its data, so M3.4 should need **no React changes**.
+
+Commit after each step (`"M3.1: Express API, in memory"`). M3.1 and M3.4 were originally B1 and B2 in Part 2, and the [Part 2 ground rules](#part-2-the-backend-node-gateway--ruby-microservice) on layers apply here too.
+
+---
+
+### M3.1: The Express API, in memory (1.5 hr)
+
+Work in `server/`. The scaffold already runs (`cd server && npm run dev`, then `curl localhost:4000/healthz`). Implement every endpoint in [`docs/API.md`](docs/API.md). You don't need Postgres or React yet; test with `curl`.
+
+**Build one endpoint end to end first**, then add the rest:
+
+- [ ] **Types and seed data:** a `ShelfBook` type matching `docs/API.md`, and the same 4 books the mock uses. You can copy the values from `src/mocks/db.ts`, but don't import across packages.
+- [ ] **Layers for `GET /api/shelf`:** `routes/shelf.ts` → `handlers/shelf.ts` → `services/shelfService.ts` → `repositories/shelfRepo.ts`. Write the repository as an **interface** with an in-memory implementation, because M3.4 swaps it. Make its methods `async` now, even though an array doesn't need it.
+- [ ] `GET /api/shelf` returns the books newest first, and `?status=reading` filters them.
+
+**Then the plumbing every endpoint shares:**
+
+- [ ] **Domain errors:** a small `AppError` (or `NotFoundError`, `ConflictError`) thrown by services and turned into HTTP by **one error-handling middleware**. Every error response is `{ error: string }`, including unknown routes (404) and crashes (500, without leaking stack traces).
+- [ ] **Validation with zod** on query strings and bodies (`status` must be a `ReadingStatus`, `rating` 1–5 or null, `notes` ≤ 1000). Bad input → `400 { error }`.
+- [ ] **Async errors:** let Express 5 forward rejected promises from `async` handlers to your error middleware. No try/catch in handlers.
+
+**Then the remaining endpoints:**
+
+- [ ] `GET /api/shelf/:id` (`404` if missing)
+- [ ] `POST /api/shelf` (`201`; `400` for missing fields; `409` if the `workKey` is already on the shelf)
+- [ ] `PATCH /api/shelf/:id` (`400`, `404`)
+- [ ] `DELETE /api/shelf/:id` (`204` with an empty body, `404`)
+- [ ] `POST /api/_reset` restores the seed data. Only register it outside production.
+
+**Finally:**
+
+- [ ] **Request logging** with `pino-http`, and a **request id** (reuse an incoming `X-Request-Id` or generate one, then send it back in the response).
+- [ ] **Slow/failing network settings**, replacing the mock's: a small dev-only middleware that reads two env vars, `MOCK_LATENCY` (ms to wait) and `MOCK_FAIL_RATE` (0 to 1, the chance of a `500`). Both default to 0. It applies to `/api/shelf` but not `/api/_reset`. Add both to `server/.env.example`.
+
+**Check it:**
+
+```sh
+curl -i localhost:4000/api/shelf                    # 200, 4 books
+curl -i 'localhost:4000/api/shelf?status=reading'   # 200, 2 books
+curl -i 'localhost:4000/api/shelf?status=nope'      # 400 { "error": ... }
+curl -i localhost:4000/api/shelf/bad-id             # 404 { "error": ... }
+curl -i localhost:4000/api/nope                     # 404 { "error": ... }, not HTML
+curl -i -X POST localhost:4000/api/shelf -H 'Content-Type: application/json' \
+  -d '{"workKey":"/works/OL893414W","title":"Dune"}'  # 409
+```
+
+Your data resets whenever the server restarts, including on every save under `tsx watch`. That's expected until M3.4.
+
+**Concepts:** middleware order, the four-argument error middleware, separating HTTP from business logic, validating at the edge, and the Express 4 vs 5 differences.
+
+<details><summary>Hint: Express 4 vs 5, the interview version</summary>
+
+In **Express 4**, a rejected promise in an `async` handler is *not* caught: the request hangs or the process logs an unhandled rejection. Teams wrapped every handler (`asyncHandler(fn)`) or imported `express-async-errors`. **Express 5** forwards rejections to `next(err)` for you. Other v5 changes you might hit: wildcard routes need a name (`/*splat`), and `req.query` is a read-only getter, so you can't reassign it after zod parses it. Store the parsed value elsewhere, e.g. `res.locals`.
+</details>
+
+<details><summary>Hint: where the 404 and error handlers go</summary>
+
+Order matters. Register routes first, then a catch-all `app.use((req, res) => …404…)` with **no path**, then the error handler `app.use((err, req, res, next) => …)` last. Express recognizes an error handler by its **four** parameters, so keep `next` even if you don't use it.
+</details>
+
+**Be ready to answer:** Why keep `req`/`res` out of the service layer? (Hint: GraphQL in B6 reuses the services.) What does the repository interface buy you?
+
+---
+
+### M3.2: Switch the frontend over and remove the browser mock (30 min)
+
+- [ ] **Vite proxy:** in `vite.config.ts`, `server: { proxy: { '/api': 'http://localhost:4000' } }`. Your axios `baseURL` stays `/api`.
+- [ ] **Remove MSW from the running app:** delete `enableMocking` from `main.tsx` (just render the app), `src/mocks/browser.ts`, `public/mockServiceWorker.js`, and the `"msw": { "workerDirectory": … }` block in the root `package.json`.
+- [ ] **Keep** the `msw` package and `src/mocks/{handlers,db,config,node}.ts`. The M10 tests use them, so frontend tests won't need a running server or database.
+- [ ] **Unregister the old service worker**, or it can keep running in your browser: DevTools → Application → Service workers → **Unregister**, then hard reload.
+- [ ] **Check it** with both servers running (`npm run dev` in the repo root and in `server/`). In the browser console, `await shelfApi.getShelf()` returns 4 books. The Network tab no longer says "(from service worker)", and the request shows up in the Express logs.
+- [ ] Stop Express and run the same call. What `ApiError` do you get: `NETWORK` or `HTTP`? Why?
+
+The page itself still shows fixtures. That changes in M3.3.
+
+**Concepts:** dev proxies, same-origin vs cross-origin requests, CORS.
+
+**Be ready to answer:** Why don't you need CORS here? When would you?
+
+---
+
+### M3.3: Fetching in React with `useEffect` (1 hr)
+
+Replace the fixtures with real data through the API layer you built in M2.
+
+**Get the list on screen:**
+
+- [ ] **A basic hook**, `useShelf()`, in `src/app/shelf/useShelf.ts`. Keep `data`, `error` and `isLoading` in state, and call `getShelf()` in a `useEffect`. Leave filtering out for now. Decide what `data` is before the first response arrives.
+- [ ] **Use it in `ShelfPage`** instead of `useState(shelfBooks)`, and delete `fixtures.ts`. Your status and remove handlers still need to update local state, so have the hook return its `setData` too.
+- [ ] **Render each state:** loading, error, empty and list. The empty message must not flash while loading.
+
+**Then filter on the server:**
+
+- [ ] Change the hook to `useShelf(filter)`, send `?status=`, and refetch when the filter changes. The UI has `'all'` but `getShelf` expects `undefined` for that, so decide where to convert it. Sorting stays on the client.
+- [ ] **Fix the tab counts.** `FilterBar` counts from `books`, which now holds only the current tab. Make a second, unfiltered `useShelf('all')` call for the counts. It's wasteful, but M5's cache fixes that.
+
+**Then make it robust:**
+
+- [ ] **Cancel old requests:** create an `AbortController` in the effect, pass its `signal` to `getShelf`, abort in the cleanup, and ignore `CANCELED` errors.
+- [ ] **Add `refetch`** to the hook and connect it to a **Retry** button in the error state.
+- [ ] **Test it** against a slow, unreliable server: `MOCK_LATENCY=2000 MOCK_FAIL_RATE=0.3 npm run dev` in `server/`. Click through the tabs quickly. The list must always match the selected tab, and Retry must work.
+
+Status changes and removes still only update local state, so they undo themselves when you switch tabs, and the counts won't follow them. They're saved to the server in M6.
+
+**Done when:** nothing imports `fixtures.ts`, each tab sends its own request, all four states display properly, and fast tab switching never shows the wrong books.
 
 **Concepts:** the effect lifecycle and dependency array, cleanup, StrictMode double-invoke, `AbortController`, custom hooks.
 
@@ -168,6 +281,44 @@ For `refetch`, a common trick is a counter in state (`const [reloadCount, setRel
 </details>
 
 **Be ready to answer:** Why did the request fire twice on load (check the Network tab)? What happens without the cleanup if responses arrive out of order? List three things this hook *doesn't* do that you'd want in production.
+
+---
+
+### M3.4: Postgres + Prisma, and soft delete (1.5 hr)
+
+Start Postgres with `docker compose up -d` (the `shelf` database already exists). Prisma 7 looks different from most tutorials, so follow [`docs/BACKEND_SETUP.md` section 3.4](docs/BACKEND_SETUP.md#34-prisma-m34) for the install.
+
+**Set up the database:**
+
+- [ ] Install and initialize Prisma, then model `ShelfBook` in `schema.prisma`: uuid id, unique `workKey`, `title`, `author`, nullable `coverId` and `publishYear`, a `status` enum, nullable `rating`, `notes`, `addedAt`, `updatedAt`, and **`archivedAt` (nullable)**.
+- [ ] `prisma migrate dev`, plus a **seed script** with the same 4 books. `_reset` should reuse it.
+
+**Swap the repository:**
+
+- [ ] Write a Prisma implementation of your repository interface and use it in place of the in-memory one. Keep the in-memory version for unit tests in B3. If you have to edit a handler or service just for the swap, your layers leaked.
+- [ ] **Map Prisma errors to domain errors in the repository**: unique violation (`P2002`) → `ConflictError` (409), record not found (`P2025`) → `NotFoundError` (404).
+
+**Then add soft delete** (new behavior, so the service may change here):
+
+- [ ] `DELETE /api/shelf/:id` sets `archivedAt` and returns `204`. Every read filters out archived rows (`GET` of an archived id → `404`).
+- [ ] **Restore on re-add:** `POST` with a `workKey` that matches an *archived* row un-archives it and returns `201` with the **same id**. A `workKey` that matches an *active* row is still `409`. Decide what happens to `status` and `addedAt` on restore, and write it down.
+- [ ] Add a "Real server" note to `docs/API.md` describing the restore behavior.
+
+**Check it:**
+
+- [ ] Rerun the `curl` checks from M3.1. They should give the same results.
+- [ ] `PATCH` a book, restart Express, and confirm the change is still there.
+- [ ] `DELETE` a book, `POST` it again, and confirm it has the same id.
+- [ ] Reload the app. It works, and `git diff --stat -- src` shows nothing changed.
+
+**Concepts:** schema-first ORM and migrations (compare with ActiveRecord migrations), mapping DB errors at the boundary, soft delete trade-offs, and connection pooling (one `PrismaClient` per process).
+
+<details><summary>Hint: the 409 check and race conditions</summary>
+
+"Check if it exists, then insert" has a race: two simultaneous `POST`s can both pass the check. Let the **unique constraint** be the source of truth and translate the error. Because restore reuses the archived row, a plain `@unique` on `workKey` still works. You don't need a partial index.
+</details>
+
+**Be ready to answer:** Prisma vs a query builder (Knex) vs raw SQL: what do you give up? What does soft delete cost you (every query needs a filter, unique constraints get tricky, GDPR "delete my data" requests)? Where would you put an index here?
 
 ---
 
@@ -269,7 +420,7 @@ Once several components can share one in-flight request, aborting it when *one* 
 - [ ] **Status `<select>` → `updateBook()`**, done **optimistically**: in `onMutate`, snapshot the affected cached lists and write the new status into them with `queryCache.setData`, then return the snapshot. In `onError`, restore the snapshot and show an error. In `onSettled`, invalidate.
 - [ ] **Remove → `removeBook()`**, done the **other way**: no cache surgery. While pending, render that card faded or struck through (check `isPending` and `variables`), and let invalidation remove it for real once it succeeds.
 - [ ] Try both refresh strategies and note the trade-off: **invalidate and refetch** vs. **write the server's response into the cache** (`PATCH` returns the updated book).
-- [ ] Turn on `mock:failRate = 0.5` and hammer both. The UI must always end up matching the server. Reset if needed with `await fetch('/api/_reset', { method: 'POST' })`.
+- [ ] Restart Express with `MOCK_FAIL_RATE=0.5` and hammer both. The UI must always end up matching the server. Reset if needed with `await fetch('/api/_reset', { method: 'POST' })`.
 - [ ] Wrap these in feature hooks: `useUpdateBook()`, `useRemoveBook()`, `useAddBook()`. Components shouldn't know about cache keys.
 
 **Concepts:** optimistic vs pessimistic updates, rollback, mutation lifecycle, hooks as the boundary between UI and data.
@@ -359,7 +510,7 @@ Your M5 `queryCache` with `subscribe` + `useSyncExternalStore` is essentially ho
 - [ ] Throw a deliberate error in a component to prove the boundary works, then remove it.
 - [ ] Error boundaries don't catch errors from async code. Add a `throwOnError` option to `useApiQuery` that **rethrows the error during render** so the boundary catches it. Use it on the detail page for 5xx errors (keep the friendly 404 state).
 - [ ] Lazy-load the search route with `React.lazy` + `<Suspense fallback>` and check the Network tab for the separate chunk.
-- [ ] Audit your loading, empty, and error states on every screen with `failRate = 0.3`.
+- [ ] Audit your loading, empty, and error states on every screen with Express running at `MOCK_FAIL_RATE=0.3`.
 
 **Concepts:** what error boundaries can and can't catch, declarative fallback UI, Suspense for code splitting.
 
@@ -371,7 +522,7 @@ Your M5 `queryCache` with `subscribe` + `useSyncExternalStore` is essentially ho
 
 `npm i -D vitest jsdom @testing-library/react @testing-library/user-event @testing-library/jest-dom`
 
-The fake backend runs in tests too: `src/mocks/node.ts` exports an MSW `server` with the same handlers, and axios requests go through it unchanged. Latency is automatically 0 under Vitest.
+Frontend tests use the fake backend you kept in M3.2, so they don't need Express or Postgres running. `src/mocks/node.ts` exports an MSW `server`, and axios requests go through it unchanged. Latency is automatically 0 under Vitest. The trade-off: the handlers have to stay in line with `docs/API.md`, and they don't copy the restore-on-re-add behavior from M3.4.
 
 - [ ] Configure Vitest (`test: { environment: 'jsdom', setupFiles: ['src/test/setup.ts'] }` in `vite.config.ts`, plus `"types": ["vitest/globals"]` if you use globals).
 - [ ] `src/test/setup.ts`: `server.listen()` in `beforeAll`, `server.resetHandlers()` in `afterEach`, `server.close()` in `afterAll`.
@@ -417,9 +568,9 @@ Take out your Milestone 0 paper diagram. For each piece of state, compare where 
 
 # Part 2: The backend (Node gateway + Ruby microservice)
 
-You'll replace the MSW fake with real services, following the path many real systems take: **start with a monolith, then extract a service.**
+You already built the Node monolith in M3. Here you test it and split it up, following the path many real systems take: **start with a monolith, then extract a service.**
 
-1. A **Node + Express** server implements [`docs/API.md`](docs/API.md) as a monolith on Postgres.
+1. A **Node + Express** server implements [`docs/API.md`](docs/API.md) as a monolith on Postgres (**done in M3**).
 2. You **extract** the Reviews domain (`rating` + `notes`) into a **Ruby service, built with Rails API mode with Grape mounted inside it**, with its own database.
 3. Node becomes the **gateway (BFF)**: the browser only ever talks to Node, and Node calls Ruby.
 4. Node gains a **GraphQL** endpoint next to REST.
@@ -456,12 +607,12 @@ You'll replace the MSW fake with real services, following the path many real sys
 | Gateway → Ruby | axios, with its own instance | The same ideas as M2, now server to server |
 
 **Ground rules:**
-1. **`docs/API.md` is the contract.** The React app must not change, except for turning MSW off in dev and adding the Vite proxy. If you have to touch a component, something leaked.
+1. **`docs/API.md` is the contract.** The React app must not change in Part 2. If you have to touch a component, something leaked.
 2. **Layers in Node:** route → handler (HTTP only) → service (business rules) → repository (database). Handlers never touch Prisma, and services never touch `req`/`res`.
 3. **Ruby is never called by the browser.** Only Node knows its URL.
-4. Same as Part 1: one milestone per commit (`"B2: Prisma + soft delete"`), write your plan first, and ask for reviews, not solutions.
+4. Same as Part 1: one milestone per commit (`"B3: API tests"`), write your plan first, and ask for reviews, not solutions.
 
-**When to start:** any time after M3, since the frontend only needs the contract. Doing it after M7 feels most natural.
+**When to start:** B1 and B2 are now part of M3. B3 onwards can start any time after that, since the frontend only needs the contract. Doing it after M7 feels most natural.
 
 **Setup:** [`docs/BACKEND_SETUP.md`](docs/BACKEND_SETUP.md) covers installing the tools (Node 24 via fnm, Ruby 3.4 via asdf, Rails, libpq, Docker Desktop), the ports and databases, env files, how to start everything each day, a verification checklist, and troubleshooting. Do its section 1 before B0.
 
@@ -495,53 +646,12 @@ The official Postgres image runs any `*.sql` or `*.sh` file mounted at `/docker-
 
 ---
 
-## Milestone B1: Express REST monolith (1.5 hr)
+## Milestones B1 and B2: moved to M3
 
-Implement every endpoint in `docs/API.md` (including `POST /api/_reset`) in `server/`, using an **in-memory array** for now. The database comes in B2.
+- **B1 (Express REST monolith)** is now [M3.1 and M3.2](#milestone-3-a-real-api-then-fetching-from-it-about-5-hr-in-four-steps).
+- **B2 (Postgres + Prisma, soft delete)** is now M3.4.
 
-- [ ] **Layers:** `routes/shelf.ts` → `handlers` → `services/shelfService.ts` → `repositories/shelfRepo.ts` (with an in-memory implementation). Write the repository as an **interface**, because B2 swaps the implementation.
-- [ ] **Validation with zod** on query strings and bodies (`status` must be a `ReadingStatus`, `rating` 1–5 or null, `notes` ≤ 1000). Bad input → `400 { error }`.
-- [ ] **Domain errors**: a small `AppError` (or `NotFoundError`, `ConflictError`) thrown by services and turned into HTTP by **one error-handling middleware**. Every error response is `{ error: string }`, including unknown routes (404) and crashes (500, without leaking stack traces).
-- [ ] **Async errors:** let Express 5 forward rejected promises from `async` handlers to your error middleware. No try/catch in handlers.
-- [ ] **Request logging** with `pino-http`, and a **request id** (reuse an incoming `X-Request-Id` or generate one, then send it back in the response).
-- [ ] **CORS:** you don't need it if the browser goes through the Vite proxy. Be able to explain why.
-- [ ] **Point the frontend at it:** in `vite.config.ts`, `server.proxy: { '/api': 'http://localhost:4000' }`, and gate MSW behind an env flag (e.g. `VITE_USE_MOCKS=true`) in `main.tsx`. Keep MSW for frontend tests.
-- [ ] Click through the whole app against the real server. Nothing in `src/features` should change.
-
-**Concepts:** middleware order, the four-argument error middleware, separating HTTP from business logic, validating at the edge, and the Express 4 vs 5 differences.
-
-<details><summary>Hint: Express 4 vs 5, the interview version</summary>
-
-In **Express 4**, a rejected promise in an `async` handler is *not* caught: the request hangs or the process logs an unhandled rejection. Teams wrapped every handler (`asyncHandler(fn)`) or imported `express-async-errors`. **Express 5** forwards rejections to `next(err)` for you. Other v5 changes you might hit: wildcard routes need a name (`/*splat`), and `req.query` is a read-only getter, so you can't reassign it after zod parses it. Store the parsed value elsewhere, e.g. `res.locals`.
-</details>
-
-<details><summary>Hint: where the 404 and error handlers go</summary>
-
-Order matters. Register routes first, then a catch-all `app.use((req, res) => …404…)` with **no path**, then the error handler `app.use((err, req, res, next) => …)` last. Express recognizes an error handler by its **four** parameters, so keep `next` even if you don't use it.
-</details>
-
-**Be ready to answer:** Why keep `req`/`res` out of the service layer? (Hint: GraphQL in B6 reuses the services.) What does `app.listen` do that a test with supertest doesn't need?
-
----
-
-## Milestone B2: Postgres + Prisma, and soft delete (1.5 hr)
-
-- [ ] `npm i prisma @prisma/client` and `npx prisma init`. Model `ShelfBook` in `schema.prisma`: uuid id, unique `workKey`, `authors` as a `String[]`, a `status` enum, nullable `rating`, `notes`, `addedAt`, `updatedAt`, **`archivedAt` (nullable)**.
-- [ ] `prisma migrate dev`, plus a **seed script** with the same 4 books as the mock (`_reset` can reuse it).
-- [ ] **Swap only the repository** for a Prisma implementation. If you have to edit a handler or service, your layers leaked.
-- [ ] **Map Prisma errors to domain errors in the repository**: unique violation (`P2002`) → `ConflictError` (409), record not found (`P2025`) → `NotFoundError` (404).
-- [ ] **Soft delete:** `DELETE /api/shelf/:id` sets `archivedAt` and returns `204`. Every read filters out archived rows (`GET` of an archived id → `404`).
-- [ ] **Restore on re-add:** `POST` with a `workKey` that matches an *archived* row un-archives it and returns `201` with the **same id**. A `workKey` that matches an *active* row is still `409`. Decide what happens to `status` and `addedAt` on restore, and write it down.
-- [ ] Add a "Real server" note to `docs/API.md` describing the restore behavior.
-
-**Concepts:** schema-first ORM and migrations (compare with ActiveRecord migrations), mapping DB errors at the boundary, soft delete trade-offs, and connection pooling (one `PrismaClient` per process).
-
-<details><summary>Hint: the 409 check and race conditions</summary>
-
-"Check if it exists, then insert" has a race: two simultaneous `POST`s can both pass the check. Let the **unique constraint** be the source of truth and translate the error. Because restore reuses the archived row, a plain `@unique` on `workKey` still works. You don't need a partial index.
-</details>
-
-**Be ready to answer:** Prisma vs a query builder (Knex) vs raw SQL: what do you give up? What does soft delete cost you (every query needs a filter, unique constraints get tricky, GDPR "delete my data" requests)? Where would you put an index here?
+Finish those first, then continue with B3.
 
 ---
 
@@ -669,7 +779,7 @@ DataLoader batches calls within one tick **and caches** by key. A loader shared 
 - **Auth at the gateway:** JWT on `/api`, plus a service-to-service token (or mTLS, discussed only) between Node and Ruby.
 - **OpenAPI:** `grape-swagger` in Ruby, and zod → OpenAPI in Node. Generate the frontend's types from it.
 - **Contract tests between services** (Pact, or a shared JSON fixture both test suites use).
-- **Express 4 rewrite** of B1's error handling (`asyncHandler` wrappers) to feel the difference.
+- **Express 4 rewrite** of M3.1's error handling (`asyncHandler` wrappers) to feel the difference.
 - **Apollo Client on the frontend** for one screen. Compare its normalized cache with your `queryCache`.
 - **NestJS comparison:** port one module and compare its decorators/DI with your hand-wired layers.
 - **Observability:** OpenTelemetry tracing across Node → Ruby, using the request id you already pass along.

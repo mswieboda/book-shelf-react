@@ -205,7 +205,7 @@ src/
   hooks/                generic hooks: useDebouncedValue, useApiQuery, useApiMutation
   lib/                  http.ts (axios instance + interceptors), ApiError, queryCache.ts
   stores/               Zustand stores
-  mocks/                the fake backend (provided; don't import from app code)
+  mocks/                the fake backend (provided; tests only after M3.2; don't import from app code)
   test/                 test setup + renderWithProviders
 ```
 

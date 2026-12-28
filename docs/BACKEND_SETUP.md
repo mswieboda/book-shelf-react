@@ -1,6 +1,6 @@
-# Backend setup guide (Part 2)
+# Backend setup guide (M3 and Part 2)
 
-How to install, configure and run everything for [Part 2 of the challenge](../CHALLENGE.md#part-2-the-backend-node-gateway--ruby-microservice): Postgres in Docker, the Node gateway in `server/`, and the Rails + Grape Reviews service in `services/reviews/`.
+How to install, configure and run everything for M3 (Express, Postgres and Prisma) and [Part 2 of the challenge](../CHALLENGE.md#part-2-the-backend-node-gateway--ruby-microservice): Postgres in Docker, the Node gateway in `server/`, and the Rails + Grape Reviews service in `services/reviews/`.
 
 - **Section 1** is a one-time machine setup. You can do it any time.
 - **Sections 2–4** are done when you reach the milestone they're tagged with.
@@ -14,7 +14,7 @@ Written for macOS on Apple Silicon, using the tools already on this machine: **H
 > - Sections 3.1–3.2: the `server/` scaffold, with Express 5 and `GET /healthz`.
 > - Sections 4.1–4.3: `services/reviews/`, with Grape, RSpec and FactoryBot added, `database.yml` configured, and `bin/dev` on port 4001.
 >
-> Still yours to do when you reach them: 3.3 (Vite proxy + MSW flag, B1), 3.4 (Prisma, B2) and 3.5 (Vitest, B3). The rest of the guide is reference.
+> Still yours to do when you reach them: 3.3 (Vite proxy + removing MSW from the browser, M3.2), 3.4 (Prisma, M3.4) and 3.5 (Vitest, B3). The rest of the guide is reference.
 
 ---
 
@@ -182,7 +182,7 @@ psql postgresql://postgres:postgres@localhost:5432/shelf -c 'select 1'   # from 
 
 ---
 
-## 3. Node gateway scaffold (B0–B2)
+## 3. Node gateway scaffold (B0, M3)
 
 ### 3.1 Create the package (B0)
 
@@ -233,7 +233,11 @@ PORT=4000
 LOG_LEVEL=debug
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/shelf
 REVIEWS_URL=http://localhost:4001        # used from B5 on
+MOCK_LATENCY=0                           # M3.1: ms to delay each /api/shelf request (dev only)
+MOCK_FAIL_RATE=0                         # M3.1: 0 to 1, chance of a 500 (dev only)
 ```
+
+Variables set in the shell win over the file, so `MOCK_LATENCY=2000 npm run dev` works for a one-off run.
 
 `server/.env.test.example`:
 ```sh
@@ -253,19 +257,15 @@ Add to the **root** `.gitignore`:
 .env.test
 ```
 
-### 3.3 Point the frontend at it (B1)
+### 3.3 Point the frontend at it (M3.2)
 
 - Proxy in `vite.config.ts`: `server: { proxy: { '/api': 'http://localhost:4000' } }`.
-- MSW behind a flag in `main.tsx` (B1 asks you to write this).
-- To switch back to the fake backend for a session, create **`.env.development.local`** in the repo root (already gitignored by `*.local`):
-  ```sh
-  VITE_USE_MOCKS=true
-  ```
-  Then restart `npm run dev`.
+- Remove MSW from the running app. M3.2 in `CHALLENGE.md` lists what to delete and what to keep for tests.
+- From here on, the app needs Express running on :4000 in dev.
 
-> If `/api` calls still show "(from service worker)" in the Network tab after turning mocks off: DevTools → Application → Service workers → **Unregister**, then hard reload.
+> If `/api` calls still show "(from service worker)" in the Network tab after removing MSW: DevTools → Application → Service workers → **Unregister**, then hard reload.
 
-### 3.4 Prisma (B2)
+### 3.4 Prisma (M3.4)
 
 ```sh
 cd server
@@ -437,7 +437,7 @@ Run these top to bottom. Each one depends on the ones before it.
 | Postgres healthy | `docker compose ps` | `healthy` |
 | Databases exist | `psql postgresql://postgres:postgres@localhost:5432/postgres -c '\l'` | `shelf`, `shelf_test` (+ `reviews_*` after B4) |
 | Gateway up | `curl -s localhost:4000/healthz` | `{"ok":true}` |
-| Contract (B1+) | `curl -s localhost:4000/api/shelf \| head -c 300` | JSON array of books |
+| Contract (M3.1+) | `curl -s localhost:4000/api/shelf \| head -c 300` | JSON array of books |
 | Reviews up (B4+) | `curl -i localhost:4001/up` | `200` |
 | Reviews API (B4+) | `curl -sg 'localhost:4001/v1/reviews?shelf_book_ids[]=x'` (`-g` stops curl treating `[]` as a pattern) | `[]` |
 | Through the proxy | `curl -s localhost:5173/api/shelf \| head -c 300` | same JSON as the gateway |
@@ -475,7 +475,7 @@ Run these top to bottom. Each one depends on the ones before it.
 | `prisma migrate` complains about OpenSSL inside the Docker image | Slim images lack it. In the Dockerfile: `apt-get update && apt-get install -y openssl`. |
 | Tests wipe your dev data | The test run read `.env` instead of `.env.test` (Node), or `DATABASE_URL` leaked into `RAILS_ENV=test` (Rails, see 4.3). |
 | Random test failures that pass when run alone | Test files running in parallel against one test DB. See 3.5. |
-| `/api` still answered by MSW after turning mocks off | Old service worker. Unregister it (see 3.3). |
+| `/api` still answered by MSW after removing it | Old service worker. Unregister it (see 3.3). |
 | Vite proxy returns `502` / `ECONNREFUSED` | The gateway isn't running on :4000. |
 | **B7:** Rails says `Blocked hosts: reviews` | Host authorization in the **development** environment. Add `config.hosts << "reviews"` in `config/environments/development.rb`, or run the container in production mode. |
 | **B7:** Node gets `301` redirects to `https://` from Rails | Check `config.force_ssl` / `config.assume_ssl` in `production.rb`. This internal service speaks plain HTTP inside the Docker network, so it shouldn't redirect. Note: a curl healthcheck can still look "healthy", because 3xx isn't a failure. |

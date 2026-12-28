@@ -1,1 +1,0 @@
-export { ShelfItem } from './ShelfItem'

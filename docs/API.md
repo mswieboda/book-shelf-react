@@ -2,7 +2,7 @@
 
 Two data sources:
 
-1. **Your backend**: `/api/*`. For now it's faked in the browser by [MSW](https://mswjs.io) (`src/mocks/`). Later, a Node server will implement this exact contract and the app code won't change.
+1. **Your backend**: `/api/*`. Until M3.2 it's faked in the browser by [MSW](https://mswjs.io) (`src/mocks/`). From M3.2 on, the Express server in `server/` implements this exact contract, and MSW is only used in frontend tests.
 2. **An external API**: [Open Library](https://openlibrary.org/developers/api). It's real, public, needs no key, and allows CORS.
 
 > **Rule:** app code never imports from `src/mocks/`. Treat it as a server on another machine. The only way in is HTTP, via your axios instance (`baseURL: '/api'`).
@@ -60,14 +60,17 @@ await http.delete(`/shelf/${id}`)                                          // 20
 
 ### Simulating a real network
 
-Every `/api` request waits 400–800ms by default. To exercise loading and error states, run these in the browser console and reload:
+To exercise loading and error states, start Express with these env vars (you build the middleware for them in M3.1):
 
-```js
-localStorage.setItem('mock:latency', '2000')  // slow network
-localStorage.setItem('mock:failRate', '0.3')  // 30% of requests return 500
-localStorage.removeItem('mock:failRate')      // back to normal
-await fetch('/api/_reset', { method: 'POST' }) // restore seed data
+```sh
+cd server
+MOCK_LATENCY=2000 npm run dev                      # every /api/shelf request waits 2s
+MOCK_FAIL_RATE=0.3 npm run dev                     # 30% of requests return 500
+npm run dev                                        # back to normal
+curl -X POST localhost:4000/api/_reset             # restore seed data
 ```
+
+Before M3.2, while MSW still runs in the browser, the same settings are the localStorage keys `mock:latency` and `mock:failRate` (reload after changing them).
 
 ---
 
