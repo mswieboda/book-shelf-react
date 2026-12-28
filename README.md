@@ -6,23 +6,26 @@ A personal reading-list app: search [Open Library](https://openlibrary.org) for 
 
 ## Stack
 
-- **Web:** React 19, TypeScript, Vite, Tailwind CSS v4, axios
-- **API** (`server/`, scaffolded): Node 24, Express 5, zod, pino; Postgres with Prisma planned
+- **Web** (`apps/web/`): React 19, TypeScript, Vite, Tailwind CSS v4, axios
+- **API** (`apps/server/`, scaffolded): Node 24, Express 5, zod, pino; Postgres with Prisma planned
 - **Reviews service** (`services/reviews/`, scaffolded): Rails 8 API with Grape
 - **Infrastructure:** Postgres 17 in Docker Compose
 
 ## Getting started
 
 ```sh
+cd apps/web
 npm install
 npm run dev
 ```
 
-In dev, a service worker ([MSW](https://mswjs.io), in `src/mocks/`) currently answers `/api/*` requests, so the web app runs without a backend. Milestone M3.2 replaces it with the Express server, and `src/mocks/` stays for frontend tests.
+In dev, a service worker ([MSW](https://mswjs.io), in `apps/web/src/mocks/`) currently answers `/api/*` requests, so the web app runs without a backend. Milestone M3.2 replaces it with the Express server, and that folder stays for frontend tests.
 
 For the backend, see [docs/BACKEND_SETUP.md](docs/BACKEND_SETUP.md).
 
 ## Scripts
+
+Run these from `apps/web/`:
 
 - `npm run dev`: start the web app
 - `npm run build`: type-check and build for production

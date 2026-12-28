@@ -2,10 +2,10 @@
 
 Two data sources:
 
-1. **The Shelf backend**: `/api/*`. Until M3.2 it's faked in the browser by [MSW](https://mswjs.io) (`src/mocks/`). From M3.2 on, the Express server in `server/` implements this exact contract, and MSW is only used in frontend tests.
+1. **The Shelf backend**: `/api/*`. Until M3.2 it's faked in the browser by [MSW](https://mswjs.io) (`apps/web/src/mocks/`). From M3.2 on, the Express server in `apps/server/` implements this exact contract, and MSW is only used in frontend tests.
 2. **An external API**: [Open Library](https://openlibrary.org/developers/api). It's real, public, needs no key, and allows CORS.
 
-> **Rule:** app code never imports from `src/mocks/`. Treat it as a server on another machine. The only way in is HTTP, via the `serverApi` axios instance (`baseURL: '/api'`).
+> **Rule:** app code never imports from `apps/web/src/mocks/`. Treat it as a server on another machine. The only way in is HTTP, via the `serverApi` axios instance (`baseURL: '/api'`).
 
 ---
 
@@ -63,7 +63,7 @@ await http.delete(`/shelf/${id}`)                                          // 20
 To exercise loading and error states, start Express with these env vars (available from M3.1):
 
 ```sh
-cd server
+cd apps/server
 MOCK_LATENCY=2000 npm run dev                      # every /api/shelf request waits 2s
 MOCK_FAIL_RATE=0.3 npm run dev                     # 30% of requests return 500
 npm run dev                                        # back to normal

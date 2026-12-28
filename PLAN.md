@@ -65,6 +65,8 @@ B1 and B2 were folded into M3.
 4. **Every piece of state has one home:** server cache, URL, local, shared client or form. Anything that can be derived is computed during render.
 5. **Commits are prefixed with their milestone**, e.g. `M3.3: fetch shelf with useEffect`.
 
+**Paths:** in Part 1, `src/`, `public/` and `vite.config.ts` are relative to `apps/web/`. Other paths are relative to the repo root.
+
 ---
 
 # Part 1: Web app
@@ -132,7 +134,7 @@ The database comes last on purpose: the frontend can't tell where Express keeps 
 
 ### M3.1: Express API, in memory
 
-Implement every endpoint in [`docs/API.md`](docs/API.md) in `server/`, following the [backend conventions](#backend-conventions). Start with one endpoint end to end, then add the rest.
+Implement every endpoint in [`docs/API.md`](docs/API.md) in `apps/server/`, following the [backend conventions](#backend-conventions). Start with one endpoint end to end, then add the rest.
 
 **First endpoint**
 - [ ] `ShelfBook` type matching `docs/API.md`, and the same 4 seed books as the mock. Values can be copied from `src/mocks/db.ts`, but not imported across packages.
@@ -153,7 +155,7 @@ Implement every endpoint in [`docs/API.md`](docs/API.md) in `server/`, following
 
 **Operations**
 - [ ] Request logging with `pino-http`, plus a request id (reuse an incoming `X-Request-Id` or generate one, and return it in the response).
-- [ ] Dev-only network simulation through `MOCK_LATENCY` (ms to wait) and `MOCK_FAIL_RATE` (0 to 1, the chance of a `500`). Both default to 0 and apply to `/api/shelf` but not `/api/_reset`. Add both to `server/.env.example`.
+- [ ] Dev-only network simulation through `MOCK_LATENCY` (ms to wait) and `MOCK_FAIL_RATE` (0 to 1, the chance of a `500`). Both default to 0 and apply to `/api/shelf` but not `/api/_reset`. Add both to `apps/server/.env.example`.
 
 **Verification**
 
@@ -177,7 +179,7 @@ Until M3.4, data resets whenever the server restarts, including on every save un
 ### M3.2: Switch the frontend to the real API
 
 - [ ] Vite proxy in `vite.config.ts`: `server: { proxy: { '/api': 'http://localhost:4000' } }`. The axios `baseURL` stays `/api`.
-- [ ] Remove MSW from the running app: `enableMocking` in `main.tsx`, `src/mocks/browser.ts`, `public/mockServiceWorker.js`, and the `msw.workerDirectory` block in the root `package.json`.
+- [ ] Remove MSW from the running app: `enableMocking` in `main.tsx`, `src/mocks/browser.ts`, `public/mockServiceWorker.js`, and the `msw.workerDirectory` block in `apps/web/package.json`.
 - [ ] Keep the `msw` package and `src/mocks/{handlers,db,config,node}.ts` for the M10 tests, so they won't need a running server or database.
 - [ ] Unregister the old service worker (DevTools → Application → Service workers → **Unregister**, then hard reload).
 - [ ] Verify with both servers running: `await shelfApi.getShelf()` in the console returns 4 books, the Network tab no longer says "(from service worker)", and the request shows up in the Express logs.
@@ -199,7 +201,7 @@ The proxy keeps browser requests same-origin, so the API needs no CORS setup in 
 **Make it robust**
 - [ ] Abort outdated requests in the effect cleanup, and ignore `CANCELED` errors.
 - [ ] Expose `refetch` and connect it to a **Retry** button in the error state.
-- [ ] Verify against a slow, unreliable server: `MOCK_LATENCY=2000 MOCK_FAIL_RATE=0.3 npm run dev` in `server/`.
+- [ ] Verify against a slow, unreliable server: `MOCK_LATENCY=2000 MOCK_FAIL_RATE=0.3 npm run dev` in `apps/server/`.
 
 **Known limitation:** status changes and removals are local only until M6, so they revert on a tab switch and the counts don't follow them.
 
@@ -244,7 +246,7 @@ Install steps are in [`docs/BACKEND_SETUP.md` section 3.4](docs/BACKEND_SETUP.md
 - [ ] The M3.1 `curl` checks give the same results.
 - [ ] A `PATCH` survives an Express restart.
 - [ ] `DELETE` then `POST` returns the same id.
-- [ ] The app works with no changes under `src/` (`git diff --stat -- src`).
+- [ ] The app works with no changes under `apps/web/src/` (from the repo root: `git diff --stat -- apps/web/src`).
 
 **Design notes**
 - "Check, then insert" has a race: two simultaneous `POST`s can both pass the check. The unique constraint is the source of truth, and its error is translated.
@@ -494,8 +496,8 @@ M3 delivers a Node monolith. Part 2 adds tests, then splits it: **monolith first
 
 **Repo layout**
 ```
-src/                 React app
-server/              Node gateway: its own package.json, tsconfig and prisma/
+apps/web/            React app: its own package.json, Vite and TypeScript config
+apps/server/         Node gateway: its own package.json, tsconfig and prisma/
 services/reviews/    Rails API + Grape
 docker/              Postgres init script
 docker-compose.yml
@@ -509,7 +511,7 @@ docker-compose.yml
 - [x] Install the toolchain and pin Node and Ruby ([setup guide, section 1](docs/BACKEND_SETUP.md#1-one-time-machine-setup-any-time)).
 - [x] `docker-compose.yml` with Postgres 17, a named volume, a healthcheck, and an init script that creates `shelf` and `shelf_test`.
 - [x] Confirm both databases exist.
-- [x] Scaffold `server/`: TypeScript, `tsx` for dev, and Express 5 with `GET /healthz`.
+- [x] Scaffold `apps/server/`: TypeScript, `tsx` for dev, and Express 5 with `GET /healthz`.
 
 **Design note:** separate databases, rather than schemas in a shared one, keep migrations, credentials and scaling independent per service.
 
@@ -524,7 +526,7 @@ docker-compose.yml
 
 ## Milestone B3: API tests
 
-- [ ] Vitest + `supertest` in `server/`, with `app` exported separately from `listen` so tests don't open a port.
+- [ ] Vitest + `supertest` in `apps/server/`, with `app` exported separately from `listen` so tests don't open a port.
 - [ ] A `shelf_test` database configured through a test env file, and reset between tests.
 - [ ] Contract tests, one `describe` per endpoint: the happy path, `400`, `404`, `409`, the `{ error }` shape, and remove → re-add restoring the same id.
 - [ ] A service unit test using the in-memory repository.
@@ -558,7 +560,7 @@ Built standalone first. Node doesn't call it until B5.
 
 Move reviews out of the monolith without the frontend noticing.
 
-- [ ] `reviewsClient` in `server/src/clients/reviews.ts`: base URL from env, a timeout around 2s, normalized errors, snake_case ↔ camelCase mapping at this boundary only, and `X-Request-Id` forwarding.
+- [ ] `reviewsClient` in `apps/server/src/clients/reviews.ts`: base URL from env, a timeout around 2s, normalized errors, snake_case ↔ camelCase mapping at this boundary only, and `X-Request-Id` forwarding.
 - [ ] Retries for idempotent calls only (`GET`, `PUT`, `DELETE`): one or two with a short backoff, on network errors and 5xx, never 4xx.
 - [ ] Compose responses so `docs/API.md` stays the same:
   - `GET /api/shelf`: fetch the books, then **one batch call** for their reviews, and merge.
@@ -599,7 +601,7 @@ GraphQL sits next to REST in Node and calls the **same services**.
 
 ## Milestone B7: Full Docker Compose stack
 
-- [ ] `server/Dockerfile`: multi-stage build with a slim runtime, `.dockerignore`, non-root user, and `prisma migrate deploy` on start.
+- [ ] `apps/server/Dockerfile`: multi-stage build with a slim runtime, `.dockerignore`, non-root user, and `prisma migrate deploy` on start.
 - [ ] `services/reviews/Dockerfile`: review the Rails-generated one, which is production-oriented, and run `db:prepare` on start.
 - [ ] Both services in `docker-compose.yml`, with `depends_on` using `condition: service_healthy`, configuration through env vars (`DATABASE_URL`, `REVIEWS_URL=http://reviews:4001`), and healthchecks (`/healthz` and Rails' `/up`).
 - [ ] `docker compose up --build` starts the whole backend. Vite stays on the host and proxies to `localhost:4000`.

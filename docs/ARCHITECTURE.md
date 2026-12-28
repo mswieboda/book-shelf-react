@@ -1,6 +1,6 @@
 # Frontend architecture
 
-How Shelf's web app is organized, and why. It covers both what's in place and the target design for upcoming milestones; milestone tags (M5, M8, …) refer to [PLAN.md](../PLAN.md).
+How Shelf's web app is organized, and why. It covers both what's in place and the target design for upcoming milestones; milestone tags (M5, M8, …) refer to [PLAN.md](../PLAN.md). The web app lives in `apps/web/`, and `src/` paths here are relative to it.
 
 ---
 
@@ -177,7 +177,7 @@ Effects are for **synchronizing with external systems**: subscriptions, timers, 
 Domain code is grouped by **feature** under `src/app/`. Shared code moves *up* only once two features need it. Folders are added as milestones need them; the ones marked with a milestone don't exist yet.
 
 ```
-src/
+apps/web/src/
   App.tsx, main.tsx
   app/
     shelf/

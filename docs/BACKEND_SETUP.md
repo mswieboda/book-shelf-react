@@ -1,6 +1,6 @@
 # Backend setup guide (M3 and Part 2)
 
-How to install, configure and run everything for M3 (Express, Postgres and Prisma) and [Part 2 of the plan](../PLAN.md#part-2-backend-services): Postgres in Docker, the Node gateway in `server/`, and the Rails + Grape Reviews service in `services/reviews/`.
+How to install, configure and run everything for M3 (Express, Postgres and Prisma) and [Part 2 of the plan](../PLAN.md#part-2-backend-services): Postgres in Docker, the Node gateway in `apps/server/`, and the Rails + Grape Reviews service in `services/reviews/`.
 
 - **Section 1** is a one-time machine setup. You can do it any time.
 - **Sections 2–4** are done in the milestone they're tagged with.
@@ -11,7 +11,7 @@ Written for macOS on Apple Silicon, using the tools already on this machine: **H
 > **Status (2026-11-20): the setup work below is already done.**
 > - Section 1: the toolchain is installed and pinned.
 > - Section 2: Postgres is in Docker, with the `shelf` and `shelf_test` databases.
-> - Sections 3.1–3.2: the `server/` scaffold, with Express 5 and `GET /healthz`.
+> - Sections 3.1–3.2: the `apps/server/` scaffold, with Express 5 and `GET /healthz`.
 > - Sections 4.1–4.3: `services/reviews/`, with Grape, RSpec and FactoryBot added, `database.yml` configured, and `bin/dev` on port 4001.
 >
 > Still to do: 3.3 (Vite proxy + removing MSW from the browser, M3.2), 3.4 (Prisma, M3.4) and 3.5 (Vitest, B3). The rest of the guide is reference.
@@ -22,8 +22,8 @@ Written for macOS on Apple Silicon, using the tools already on this machine: **H
 
 | Piece | Version | Managed by | Port | Pinned in |
 |---|---|---|---|---|
-| React app (Vite) | — | npm | **5173** | `package.json` |
-| Node gateway | Node **24 LTS**, Express 5 | fnm | **4000** | `.node-version` (repo root) |
+| React app (Vite) | — | npm | **5173** | `apps/web/package.json` |
+| Node gateway | Node **24 LTS**, Express 5 | fnm | **4000** | `apps/server/.node-version` |
 | Reviews service | Ruby **3.4.12**, Rails **8.1**, Grape **4.x** | asdf | **4001** | `.tool-versions` (repo root) |
 | Postgres | **17** | Docker Compose | **5432** | `docker-compose.yml` |
 
@@ -51,13 +51,14 @@ Postgres user/password in dev is `postgres` / `postgres`. These are local-only c
 ```sh
 fnm install 24
 cd book-shelf-react              # repo root
-echo "24" > .node-version     # pins the repo root (frontend)
-echo "24" > server/.node-version
+echo "24" > .node-version     # pins the repo root
+echo "24" > apps/web/.node-version
+echo "24" > apps/server/.node-version
 fnm use                       # → Using Node v24.x
 node -v
 ```
 
-> **Why the second file?** This machine sets `FNM_VERSION_FILE_STRATEGY=local`, which means fnm only reads `.node-version` from the **current** directory, not parent directories. Without its own copy, `cd server` wouldn't switch to Node 24. (asdf does search parent directories, so the one root `.tool-versions` covers `services/reviews/`.)
+> **Why a file per app?** This machine sets `FNM_VERSION_FILE_STRATEGY=local`, which means fnm only reads `.node-version` from the **current** directory, not parent directories. Without their own copies, `cd apps/web` and `cd apps/server` wouldn't switch to Node 24. (asdf does search parent directories, so the one root `.tool-versions` covers `services/reviews/`.)
 
 To have fnm switch versions automatically when you `cd`, check that your shell init has `--use-on-cd`:
 
@@ -117,7 +118,7 @@ Recommended Docker Desktop settings: **General → Start Docker Desktop when you
 ### 1.6 Commit the pins
 
 ```sh
-git add .node-version .tool-versions
+git add .node-version .tool-versions apps/*/.node-version
 git commit -m "chore: pin Node 24 and Ruby 3.4.12"
 ```
 
@@ -185,7 +186,7 @@ psql postgresql://postgres:postgres@localhost:5432/shelf -c 'select 1'   # from 
 ### 3.1 Create the package (B0)
 
 ```sh
-mkdir -p server/src && cd server
+mkdir -p apps/server/src && cd apps/server
 npm init -y
 npm pkg set type=module
 npm i express@5 zod pino pino-http
@@ -193,7 +194,7 @@ npm i -D typescript tsx @types/node @types/express pino-pretty
 npx tsc --init
 ```
 
-`server/` has its **own** `package.json` and `node_modules`, completely separate from the React app. It's not an npm workspace. That keeps it simple, and it's how it would look as a separate repo.
+`apps/server/` has its **own** `package.json` and `node_modules`, completely separate from the React app. It's not an npm workspace. That keeps it simple, and it's how it would look as a separate repo.
 
 **Settings to change in `tsconfig.json`** (leave the rest as generated):
 
@@ -207,7 +208,7 @@ npx tsc --init
 
 > **NodeNext gotcha:** relative imports need the **`.js`** extension, even in `.ts` files: `import { app } from './app.js'`. `tsx` forgives a missing extension, but compiled `node dist/index.js` does not, so you'd only find out in Docker.
 
-**Scripts** (`server/package.json`):
+**Scripts** (`apps/server/package.json`):
 
 ```json
 "scripts": {
@@ -225,7 +226,7 @@ npx tsc --init
 
 Commit an **example** file and keep the real ones out of git.
 
-`server/.env.example`:
+`apps/server/.env.example`:
 ```sh
 PORT=4000
 LOG_LEVEL=debug
@@ -237,7 +238,7 @@ MOCK_FAIL_RATE=0                         # M3.1: 0 to 1, chance of a 500 (dev on
 
 Variables set in the shell win over the file, so `MOCK_LATENCY=2000 npm run dev` works for a one-off run.
 
-`server/.env.test.example`:
+`apps/server/.env.test.example`:
 ```sh
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/shelf_test
 REVIEWS_URL=http://reviews.test           # deliberately fake: B5 tests mock it with MSW, so they can never hit the real Ruby service
@@ -257,7 +258,7 @@ Add to the **root** `.gitignore`:
 
 ### 3.3 Point the frontend at it (M3.2)
 
-- Proxy in `vite.config.ts`: `server: { proxy: { '/api': 'http://localhost:4000' } }`.
+- Proxy in `apps/web/vite.config.ts`: `server: { proxy: { '/api': 'http://localhost:4000' } }`.
 - Remove MSW from the running app. M3.2 in [`PLAN.md`](../PLAN.md#m32-switch-the-frontend-to-the-real-api) lists what to delete and what to keep for tests.
 - From here on, the app needs Express running on :4000 in dev.
 
@@ -266,7 +267,7 @@ Add to the **root** `.gitignore`:
 ### 3.4 Prisma (M3.4)
 
 ```sh
-cd server
+cd apps/server
 npm i -D prisma
 npm i @prisma/client @prisma/adapter-pg
 npx prisma init --datasource-provider postgresql
@@ -308,7 +309,7 @@ npm i -D vitest supertest @types/supertest
 
 Load `.env.test` **before** anything imports your Prisma client. The simplest way is a Vitest setup file whose first line is `process.loadEnvFile('.env.test')` (built into Node 21.7+). Test files then import `app` **without** calling `listen`.
 
-> Vitest runs test files in parallel. When several files share one `shelf_test` database and truncate it, you get flaky tests. Use `fileParallelism: false` in `server/vitest.config.ts` (the simplest fix), or give each worker its own database.
+> Vitest runs test files in parallel. When several files share one `shelf_test` database and truncate it, you get flaky tests. Use `fileParallelism: false` in `apps/server/vitest.config.ts` (the simplest fix), or give each worker its own database.
 
 ---
 
@@ -387,37 +388,38 @@ bundle exec rspec
 
 ## 5. Day-to-day: starting everything
 
-Before B7, use one terminal tab per process:
+Before B7, use one terminal tab per process, each starting from the repo root:
 
 ```sh
 # tab 1 — database (leave it running; it survives restarts of everything else)
 docker compose up -d
 
 # tab 2 — Node gateway (:4000)
-cd server && npm run dev
+cd apps/server && npm run dev
 
 # tab 3 — Reviews service (:4001), from B4 on
 cd services/reviews && bin/dev
 
 # tab 4 — React app (:5173)
-npm run dev
+cd apps/web && npm run dev
 ```
 
-**Optional: one command for everything.** Add `concurrently` to the root and a script:
+**Optional: one command for everything.** The repo root has no `package.json`, so this creates a small one just for the script. Run it from the root, then add the script:
 
 ```sh
+npm init -y
 npm i -D concurrently
 ```
 
 ```json
-"dev:all": "concurrently -k -n web,api,reviews -c cyan,green,magenta \"npm run dev\" \"npm --prefix server run dev\" \"cd services/reviews && bin/dev\""
+"dev:all": "concurrently -k -n web,api,reviews -c cyan,green,magenta \"npm --prefix apps/web run dev\" \"npm --prefix apps/server run dev\" \"cd services/reviews && bin/dev\""
 ```
 
 After B7 (everything in Compose):
 
 ```sh
 docker compose up --build        # Postgres + gateway + reviews; Ctrl-C to stop
-npm run dev                      # Vite still runs on your Mac and proxies to :4000
+cd apps/web && npm run dev       # Vite still runs on your Mac and proxies to :4000
 ```
 
 ---
@@ -448,7 +450,7 @@ Run these top to bottom. Each one depends on the ones before it.
 | Want to… | Run |
 |---|---|
 | Restore the seed books (app level) | `curl -X POST localhost:4000/api/_reset` |
-| Rebuild the Node dev DB from migrations + seed | `cd server && npx prisma migrate reset` |
+| Rebuild the Node dev DB from migrations + seed | `cd apps/server && npx prisma migrate reset` |
 | Rebuild the Reviews dev DB | `cd services/reviews && bin/rails db:reset` |
 | Stop containers, **keep** data | `docker compose down` |
 | Wipe **all** Postgres data (re-runs the init script) | `docker compose down -v` |
@@ -467,7 +469,7 @@ Run these top to bottom. Each one depends on the ones before it.
 | `rails: command not found` after `gem install` | `asdf reshim ruby`, then `rehash` |
 | `Rails is not currently installed on this system` | zsh cached the macOS stub `/usr/bin/rails`. Run `rehash` or open a new tab (see 1.3). |
 | `pg` gem fails to build (`pg_config` / `libpq-fe.h` not found) | `brew install libpq`, then `bundle config build.pg --with-pg-config=/opt/homebrew/opt/libpq/bin/pg_config` and `bundle install` again. |
-| Wrong Node version in `server/` | `fnm use` (or enable `--use-on-cd`, see 1.1). |
+| Wrong Node version in `apps/server/` | `fnm use` (or enable `--use-on-cd`, see 1.1). |
 | `ERR_MODULE_NOT_FOUND` running `dist/` but `tsx` works | Missing `.js` extension in a relative import (NodeNext; see 3.1). |
 | Prisma tutorial code doesn't match your files | Pre-v7 tutorial. See the table in 3.4. |
 | `prisma migrate` complains about OpenSSL inside the Docker image | Slim images lack it. In the Dockerfile: `apt-get update && apt-get install -y openssl`. |
