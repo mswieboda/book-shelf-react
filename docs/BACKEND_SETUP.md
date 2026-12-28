@@ -1,9 +1,9 @@
 # Backend setup guide (M3 and Part 2)
 
-How to install, configure and run everything for M3 (Express, Postgres and Prisma) and [Part 2 of the challenge](../CHALLENGE.md#part-2-the-backend-node-gateway--ruby-microservice): Postgres in Docker, the Node gateway in `server/`, and the Rails + Grape Reviews service in `services/reviews/`.
+How to install, configure and run everything for M3 (Express, Postgres and Prisma) and [Part 2 of the plan](../PLAN.md#part-2-backend-services): Postgres in Docker, the Node gateway in `server/`, and the Rails + Grape Reviews service in `services/reviews/`.
 
 - **Section 1** is a one-time machine setup. You can do it any time.
-- **Sections 2–4** are done when you reach the milestone they're tagged with.
+- **Sections 2–4** are done in the milestone they're tagged with.
 - **Sections 5–8** are day-to-day reference.
 
 Written for macOS on Apple Silicon, using the tools already on this machine: **Homebrew**, **fnm** (Node), **asdf** (Ruby) and **Docker Desktop**.
@@ -14,7 +14,7 @@ Written for macOS on Apple Silicon, using the tools already on this machine: **H
 > - Sections 3.1–3.2: the `server/` scaffold, with Express 5 and `GET /healthz`.
 > - Sections 4.1–4.3: `services/reviews/`, with Grape, RSpec and FactoryBot added, `database.yml` configured, and `bin/dev` on port 4001.
 >
-> Still yours to do when you reach them: 3.3 (Vite proxy + removing MSW from the browser, M3.2), 3.4 (Prisma, M3.4) and 3.5 (Vitest, B3). The rest of the guide is reference.
+> Still to do: 3.3 (Vite proxy + removing MSW from the browser, M3.2), 3.4 (Prisma, M3.4) and 3.5 (Vitest, B3). The rest of the guide is reference.
 
 ---
 
@@ -40,7 +40,7 @@ Postgres user/password in dev is `postgres` / `postgres`. These are local-only c
 
 **Why Node 24 and not 26?** Both are LTS. 24 has been out longer, so library support is the safest, and the B7 Dockerfile will use `node:24-slim`, so dev matches the container. 26 would very likely work too. Just keep dev and Docker on the same version.
 
-**Why Postgres 17 and not 18?** The Postgres 18 Docker image changed where data is stored (the volume path), and most tutorials and compose files still assume 17. You'd gain nothing here by upgrading.
+**Why Postgres 17 and not 18?** The Postgres 18 Docker image changed where data is stored (the volume path), and most compose files still assume 17. Shelf doesn't need anything from 18.
 
 ---
 
@@ -50,7 +50,7 @@ Postgres user/password in dev is `postgres` / `postgres`. These are local-only c
 
 ```sh
 fnm install 24
-cd ~/code/interviewing/book-shelf-react
+cd book-shelf-react              # repo root
 echo "24" > .node-version     # pins the repo root (frontend)
 echo "24" > server/.node-version
 fnm use                       # → Using Node v24.x
@@ -72,14 +72,14 @@ Otherwise run `fnm use` whenever you enter the repo. Vite 8 runs fine on Node 24
 Ruby 3.4.12 is already installed. Pin it for the repo:
 
 ```sh
-cd ~/code/interviewing/book-shelf-react
+cd book-shelf-react              # repo root
 asdf set ruby 3.4.12          # writes .tool-versions in the current directory
 ruby -v                       # → ruby 3.4.12
 ```
 
 `asdf set` is the asdf 0.16+ command (it used to be `asdf local`). Your `~/.asdfrc` has `legacy_version_file = yes`, so the `.ruby-version` that `rails new` generates will be respected as well.
 
-**Why 3.4 and not 4.0?** 4.0 is installed, but it's only about a year old. 3.4 is what most Ruby/Rails codebases you'd join are on right now.
+**Why 3.4 and not 4.0?** 4.0 is only about a year old. 3.4 has broader gem support.
 
 ### 1.3 Rails
 
@@ -124,8 +124,6 @@ git commit -m "chore: pin Node 24 and Ruby 3.4.12"
 ---
 
 ## 2. Postgres in Docker (B0)
-
-B0 asks you to write these files yourself. Try first, then compare with the reference below.
 
 **Files:**
 ```
@@ -260,7 +258,7 @@ Add to the **root** `.gitignore`:
 ### 3.3 Point the frontend at it (M3.2)
 
 - Proxy in `vite.config.ts`: `server: { proxy: { '/api': 'http://localhost:4000' } }`.
-- Remove MSW from the running app. M3.2 in `CHALLENGE.md` lists what to delete and what to keep for tests.
+- Remove MSW from the running app. M3.2 in [`PLAN.md`](../PLAN.md#m32-switch-the-frontend-to-the-real-api) lists what to delete and what to keep for tests.
 - From here on, the app needs Express running on :4000 in dev.
 
 > If `/api` calls still show "(from service worker)" in the Network tab after removing MSW: DevTools → Application → Service workers → **Unregister**, then hard reload.
@@ -274,16 +272,16 @@ npm i @prisma/client @prisma/adapter-pg
 npx prisma init --datasource-provider postgresql
 ```
 
-> **Prisma 7 (late 2025) changed the setup.** Most blog posts and 2022/23-era codebases use Prisma 4/5, and the two look different:
+> **Prisma 7 (late 2025) changed the setup.** Many guides still cover Prisma 4/5, and the two look different:
 >
-> | Prisma 4/5 (what job codebases have) | Prisma 7 (what you'll install) |
+> | Prisma 4/5 | Prisma 7 (used here) |
 > |---|---|
 > | `url = env("DATABASE_URL")` in `schema.prisma` | DB URL lives in **`prisma.config.ts`** |
 > | Client generated into `node_modules/.prisma` | Generator needs an explicit **`output`** path; you import from there |
 > | `new PrismaClient()` | `new PrismaClient({ adapter: new PrismaPg({ connectionString }) })` |
 > | `.env` loaded automatically by the CLI | The CLI doesn't load `.env`; `prisma.config.ts` must load it |
 >
-> Follow what `prisma init` generates and the current docs at prisma.io. Knowing both styles is useful in interviews: "We're on Prisma 5, here's what 7 changes."
+> Follow what `prisma init` generates and the current docs at prisma.io.
 
 Day-to-day commands:
 
@@ -343,7 +341,7 @@ rails new services/reviews \
 | `--skip-solid` | No Solid Cache/Queue/Cable. They need extra databases this service doesn't use |
 | `--skip-action-*`, `--skip-active-storage` | Features a reviews API doesn't need |
 
-The Dockerfile is kept (you'll use it in B7), and so are RuboCop and Brakeman.
+The Dockerfile is kept for B7, and so are RuboCop and Brakeman.
 
 **Nested git repo:** `rails new` may run `git init` inside `services/reviews`. Remove it so the whole project stays one repo (but keep Rails' generated `.gitignore`):
 
@@ -360,7 +358,7 @@ bundle add rspec-rails factory_bot_rails --group "development, test"
 bin/rails generate rspec:install
 ```
 
-No `rack-cors`: the browser never calls this service, only Node does (server to server). Be ready to say why that means you don't need CORS.
+No `rack-cors`: the browser never calls this service, only Node does (server to server). CORS is a browser mechanism, so it doesn't apply here.
 
 ### 4.3 Database config
 
@@ -381,7 +379,7 @@ The defaults point at the Docker Postgres for local dev. In B7, compose sets `DB
 bin/rails db:prepare                 # creates reviews_development + reviews_test, runs migrations
 bin/dev                              # = bin/rails server -p 4001 (Rails' default is 3000)
 curl -i localhost:4001/up            # Rails 8 built-in health check → 200
-bin/rails zeitwerk:check             # run after you add app/api (see the B4 hint)
+bin/rails zeitwerk:check             # run after you add app/api (see the B4 design notes)
 bundle exec rspec
 ```
 

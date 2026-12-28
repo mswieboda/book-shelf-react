@@ -1,19 +1,42 @@
-# book-shelf
+# Shelf
 
-"Book Shelf" - a reading-list web app written with Vite + React 19 + TypeScript + Tailwind v4.
+A personal reading-list app: search [Open Library](https://openlibrary.org) for books, add them to your shelf, and track what you want to read, are reading, and have finished.
 
-**Start here → [CHALLENGE.md](CHALLENGE.md)** (build "Shelf", a reading-list app, milestone by milestone, with axios and a hand-built data layer)
+> **Work in progress.** The shelf screen works on local sample data (filter, sort, change status, remove). The typed API client is in place, and the Express API is next. See [PLAN.md](PLAN.md) for the roadmap.
 
-- [docs/PRIMER.md](docs/PRIMER.md): modern React architecture cheat sheet (state kinds, API layering, axios vs fetch, caching concepts, Context vs Zustand vs Redux, React 18/19)
-- [docs/API.md](docs/API.md): the backend contract + Open Library
+## Stack
+
+- **Web:** React 19, TypeScript, Vite, Tailwind CSS v4, axios
+- **API** (`server/`, scaffolded): Node 24, Express 5, zod, pino; Postgres with Prisma planned
+- **Reviews service** (`services/reviews/`, scaffolded): Rails 8 API with Grape
+- **Infrastructure:** Postgres 17 in Docker Compose
+
+## Getting started
+
+```sh
+npm install
+npm run dev
+```
+
+In dev, a service worker ([MSW](https://mswjs.io), in `src/mocks/`) currently answers `/api/*` requests, so the web app runs without a backend. Milestone M3.2 replaces it with the Express server, and `src/mocks/` stays for frontend tests.
+
+For the backend, see [docs/BACKEND_SETUP.md](docs/BACKEND_SETUP.md).
 
 ## Scripts
 
-- `npm run dev`: start the React app. From M3.2 on it also needs the API: `cd server && npm run dev`, plus `docker compose up -d` from M3.4
+- `npm run dev`: start the web app
 - `npm run build`: type-check and build for production
+- `npm run typecheck`: type-check only
 - `npm run lint`: run ESLint
-- `npm run preview`: preview the production build (no `/api` here; the proxy is only set up for dev)
+- `npm run preview`: preview the production build (without `/api`)
 
-## The fake backend
+## Docs
 
-`src/mocks/` is a pretend server built with [MSW](https://mswjs.io). Until M3.2, a service worker answers `/api/*` requests in dev. After that, the Express server in `server/` takes over and `src/mocks/` is only used by frontend tests. App code should never import from `src/mocks/`; it talks to the backend over HTTP with axios.
+- [PLAN.md](PLAN.md): roadmap, design decisions and milestone checklists
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): state, data layer and folder conventions
+- [docs/API.md](docs/API.md): API contract and Open Library usage
+- [docs/BACKEND_SETUP.md](docs/BACKEND_SETUP.md): backend install, daily commands and troubleshooting
+
+## License
+
+[MIT](LICENSE)

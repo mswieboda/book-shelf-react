@@ -2,14 +2,14 @@
 
 Two data sources:
 
-1. **Your backend**: `/api/*`. Until M3.2 it's faked in the browser by [MSW](https://mswjs.io) (`src/mocks/`). From M3.2 on, the Express server in `server/` implements this exact contract, and MSW is only used in frontend tests.
+1. **The Shelf backend**: `/api/*`. Until M3.2 it's faked in the browser by [MSW](https://mswjs.io) (`src/mocks/`). From M3.2 on, the Express server in `server/` implements this exact contract, and MSW is only used in frontend tests.
 2. **An external API**: [Open Library](https://openlibrary.org/developers/api). It's real, public, needs no key, and allows CORS.
 
-> **Rule:** app code never imports from `src/mocks/`. Treat it as a server on another machine. The only way in is HTTP, via your axios instance (`baseURL: '/api'`).
+> **Rule:** app code never imports from `src/mocks/`. Treat it as a server on another machine. The only way in is HTTP, via the `serverApi` axios instance (`baseURL: '/api'`).
 
 ---
 
-## Your backend: `/api/shelf`
+## Shelf backend: `/api/shelf`
 
 ### Data shape
 
@@ -49,7 +49,7 @@ interface ApiErrorBody { error: string }
 | `DELETE` | `/api/shelf/:id` | none | `204` empty body | `404` |
 | `POST` | `/api/_reset` | none | `200 ShelfBook[]` | dev helper: restores the seed data |
 
-With axios, pass a plain object as the body (`http.post('/shelf', input)`). It sets `Content-Type: application/json` and serializes for you. Any non-2xx response rejects, with the `{ error }` body in `err.response.data`.
+With axios, pass a plain object as the body (`http.post('/shelf', input)`). It sets `Content-Type: application/json` and serializes the body. Any non-2xx response rejects, with the `{ error }` body in `err.response.data`.
 
 ```ts
 const http = axios.create({ baseURL: '/api' })
@@ -60,7 +60,7 @@ await http.delete(`/shelf/${id}`)                                          // 20
 
 ### Simulating a real network
 
-To exercise loading and error states, start Express with these env vars (you build the middleware for them in M3.1):
+To exercise loading and error states, start Express with these env vars (available from M3.1):
 
 ```sh
 cd server
@@ -109,11 +109,11 @@ Response, trimmed:
 }
 ```
 
-Any field except `key` and `title` can be missing. Your types should say so.
+Any field except `key` and `title` can be missing. The types should say so.
 
 Notes:
-- Open Library is a free service and is sometimes slow (1–3s), which makes it good practice for loading states. Don't send a request on every keystroke (see Milestone 4).
-- Don't pass Open Library's response shape around your app. Map it into your own type at the edge, e.g. `author_name[0]` → `author`, `cover_i` → `coverId`, `key` → `workKey`. Then a change in their API breaks one function instead of twenty components.
+- Open Library is a free service and is sometimes slow (1–3s), so search needs a clear loading state and debounced input ([milestone 4](../PLAN.md#milestone-4-open-library-search)).
+- Open Library's response shape stays at the edge. Map it into an app type, e.g. `author_name[0]` → `author`, `cover_i` → `coverId`, `key` → `workKey`. Then a change in their API breaks one function instead of twenty components.
 
 ### Covers
 

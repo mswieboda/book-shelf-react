@@ -26,3 +26,6 @@ dist-ssr
 # env files (commit the *.example versions only)
 .env
 .env.test
+
+# local-only notes
+*.local.md
