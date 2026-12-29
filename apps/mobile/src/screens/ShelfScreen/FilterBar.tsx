@@ -60,7 +60,6 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     gap: 4,
-    marginBottom: 8,
   },
   button: {
     flex: 1,

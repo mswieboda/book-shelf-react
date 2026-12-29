@@ -45,11 +45,12 @@ export const FILTER_STATUS_LABELS = {
 } satisfies Record<FilterStatus, string>
 
 // sort
-export const SORT_ORDERS = ['newest', 'title', 'oldest'] as const
+export const SORT_ORDERS = ['newest', 'oldest', 'title', 'author'] as const
 export type SortOrder = (typeof SORT_ORDERS)[number]
 
 export const SORT_LABELS = {
   newest: 'Newest',
   oldest: 'Oldest',
   title: 'Title',
+  author: 'Author',
 } satisfies Record<SortOrder, string>

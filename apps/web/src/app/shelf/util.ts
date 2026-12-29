@@ -21,6 +21,8 @@ export const sortBooks = (books: ShelfBook[], sort: SortOrder) => {
     return books.toSorted((a, b) => b.publishYear - a.publishYear)
   } else if (sort === 'oldest') {
     return books.toSorted((a, b) => a.publishYear - b.publishYear)
+  } else if (sort === 'author') {
+    return books.toSorted((a, b) => a.author.localeCompare(b.author))
   }
 
   // back-up is sort by title

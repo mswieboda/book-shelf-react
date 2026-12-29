@@ -12,6 +12,7 @@
     "fix": "npm run format && npm run lint -- --fix && npm run typecheck"
   },
   "dependencies": {
+    "@react-native-picker/picker": "^2.14.0",
     "@react-navigation/bottom-tabs": "^7.24.0",
     "@react-navigation/native": "^7.5.5",
     "react": "19.3.0",
