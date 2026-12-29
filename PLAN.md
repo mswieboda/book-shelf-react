@@ -680,7 +680,8 @@ The mobile version of M1.
 - [x] Base styling that loosely matches the web app's dark palette: shared colors in `src/theme.ts`, applied to the tab bar, header and screens.
 - [x] Copy `types.ts`, `util.ts` and `fixtures.ts` from web, adjusting imports as needed.
 - [x] Shelf list with `FlatList`, keyed by book id, showing cover, title, author and year.
-- [ ] Filter with counts, and sort.
+- [x] Filter with counts
+- [ ] Sort by same options as web
 - [ ] Change a book's status, and remove a book.
 - [ ] Empty state for each filter.
 - [ ] Layout respects safe areas, and touch targets are at least 48dp.

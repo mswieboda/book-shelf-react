@@ -8,11 +8,7 @@ type ShelfItemProps = {
   // onRemove: (id: string) => void
 }
 
-export const ShelfItem = ({
-  book,
-}: // onUpdateStatus,
-// onRemove,
-ShelfItemProps) => {
+export const ShelfItem = ({ book }: ShelfItemProps) => {
   const { coverId, title, author, publishYear } = book
 
   return (
