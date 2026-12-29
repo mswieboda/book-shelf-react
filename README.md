@@ -4,6 +4,13 @@ A personal reading-list app: search [Open Library](https://openlibrary.org) for 
 
 > **Work in progress.** The shelf screen works on local sample data (filter, sort, change status, remove). The typed API client is in place, and the Express API is next. See [PLAN.md](PLAN.md) for the roadmap.
 
+## Screenshots
+
+| Web | Mobile |
+|------|-------|
+| <img width="812" height="436" alt="image" src="https://github.com/user-attachments/assets/fdcce16a-8153-490a-9a28-1a2c1c902767" /> | <img width="433" height="407" alt="image" src="https://github.com/user-attachments/assets/b10ed981-d608-435e-b897-b1b6f234935a" /> |
+
+
 ## Stack
 
 - **Web** (`apps/web/`): React 19, TypeScript, Vite, Tailwind CSS v4, axios

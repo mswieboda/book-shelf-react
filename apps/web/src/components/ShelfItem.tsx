@@ -34,7 +34,7 @@ export const ShelfItem = ({
       </div>
 
       <div className="flex-none flex justify-end items-center">
-        <div className="w-full max-w-sm min-w-[100px]">
+        <div className="w-full max-w-sm min-w-[100px] mr-4">
           <div className="relative">
             <select
               name="status"
@@ -65,7 +65,7 @@ export const ShelfItem = ({
           </div>
         </div>
 
-        <BaseButton onClick={onRemoveClick}>🗑️</BaseButton>
+        <BaseButton onClick={onRemoveClick}>❌</BaseButton>
       </div>
     </div>
   )

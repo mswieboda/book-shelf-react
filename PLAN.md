@@ -682,7 +682,7 @@ The mobile version of M1.
 - [x] Shelf list with `FlatList`, keyed by book id, showing cover, title, author and year.
 - [x] Filter with counts
 - [x] Sort by same options as web
-- [ ] Change a book's status, and remove a book.
+- [x] Change a book's status, and remove a book.
 - [ ] Empty state for each filter.
 - [ ] Layout respects safe areas, and touch targets are at least 48dp.
 - [ ] Add React Native Testing Library, and test filtering, changing status and removing a book.

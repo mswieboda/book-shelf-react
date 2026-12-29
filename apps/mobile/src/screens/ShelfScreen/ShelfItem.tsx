@@ -1,15 +1,21 @@
 import { Image, StyleSheet, Text, View } from 'react-native'
-import type { ShelfBook } from '@/app/shelf/types'
+import type { ReadingStatus, ShelfBook } from '@/app/shelf/types'
+import { READING_STATUS_LABELS } from '@/app/shelf/types'
 import { colors } from '@/theme'
+import { StatusPicker } from './StatusPicker'
 
 type ShelfItemProps = {
   book: ShelfBook
-  // onUpdateStatus: (id: string, newStatus: ReadingStatus) => void
-  // onRemove: (id: string) => void
+  onUpdateStatus: (id: string, newStatus: ReadingStatus) => void
+  onRemove: (id: string) => void
 }
 
-export const ShelfItem = ({ book }: ShelfItemProps) => {
-  const { coverId, title, author, publishYear } = book
+export const ShelfItem = ({
+  book,
+  onUpdateStatus,
+  onRemove,
+}: ShelfItemProps) => {
+  const { id, coverId, title, author, publishYear, status } = book
 
   return (
     <View style={styles.container}>
@@ -19,6 +25,17 @@ export const ShelfItem = ({ book }: ShelfItemProps) => {
         <Text style={styles.content}>
           {author} - {publishYear}
         </Text>
+      </View>
+      <Text style={styles.status}>{READING_STATUS_LABELS[status]}</Text>
+      <View>
+        <View style={styles.buttons}>
+          <StatusPicker
+            title={title}
+            value={status}
+            onChange={newStatus => onUpdateStatus(id, newStatus)}
+            onRemove={() => onRemove(id)}
+          />
+        </View>
       </View>
     </View>
   )
@@ -54,11 +71,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 8,
     borderRadius: 8,
+    gap: 8,
     backgroundColor: colors.itemBackground,
   },
   cover: {
     minWidth: 40,
-    marginRight: 16,
+    marginRight: 4,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -69,7 +87,24 @@ const styles = StyleSheet.create({
   },
   details: {
     flex: 1,
+    marginRight: 8,
   },
-  title: { color: colors.accent, fontSize: 20, fontWeight: 'bold' },
-  content: { color: colors.accent, fontSize: 16, fontWeight: 'bold' },
+  buttons: {
+    flexDirection: 'row',
+    gap: 4,
+  },
+  title: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: colors.accent,
+  },
+  content: {
+    fontSize: 14,
+    color: colors.accent,
+  },
+  status: {
+    fontSize: 14,
+    textAlign: 'right',
+    color: colors.text,
+  },
 })
