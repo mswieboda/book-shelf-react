@@ -6,8 +6,7 @@ import { colors } from './theme'
 
 const BottomTabs = createBottomTabNavigator({
   screenOptions: {
-    headerTitleAlign: 'center',
-    headerShadowVisible: false,
+    headerShown: false,
     // Text-only pills, like the web header's nav buttons.
     tabBarIconStyle: { display: 'none' },
     tabBarLabelPosition: 'beside-icon',

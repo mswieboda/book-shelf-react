@@ -4,6 +4,7 @@ import { DarkTheme, type Theme } from '@react-navigation/native'
 export const colors = {
   background: '#0a0a0a', // neutral-950
   surface: '#1d161e', // mauve-900
+  itemBackground: '#2a212c', // bg-mauve-900
   border: '#2a212c', // mauve-800
   text: '#d4d4d4', // neutral-300
   accent: '#dab2ff', // purple-300

@@ -5,10 +5,14 @@ import { colors } from '../theme'
 type Props = StaticScreenProps<{ query?: string } | undefined>
 
 export function SearchScreen({ route }: Props) {
-  // route.params?.query is string | undefined
+  const { params } = route
+
   return (
     <View style={styles.container}>
       <Text style={styles.content}>No search results</Text>
+      {params?.query && (
+        <Text style={styles.content}>Query: {params?.query}</Text>
+      )}
     </View>
   )
 }
